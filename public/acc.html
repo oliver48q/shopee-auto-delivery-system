@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Account Store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    /* Account store look: indigo instead of the PDF page's orange */
+    :root { --accent: #4f46e5; }
+    @media (prefers-color-scheme: dark) { :root { --accent: #818cf8; --accent-ink: #11112a; } }
+  </style>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+</head>
+<body data-site="acc">
+  <main class="wrap">
+    <div class="brand"><span class="brand-mark">🔑</span><span id="accName">Account Store</span></div>
+
+    <!-- Step 1: enter order ID -->
+    <section id="redeemView">
+      <h1>Redeem your account</h1>
+      <p class="lead">Enter your Shopee Order ID to get the account you bought.</p>
+
+      <form class="card" id="redeemForm">
+        <label for="orderId">Shopee Order ID</label>
+        <input type="text" id="orderId" placeholder="e.g. 241020ABCDEFGH" autocomplete="off" autocapitalize="characters" required />
+        <p class="hint">Find it in the Shopee app: Me → My Purchases → tap your order → Order ID.</p>
+
+        <div class="turnstile" id="turnstile"></div>
+
+        <button type="submit" id="submitBtn">Get my account</button>
+        <div class="msg err hidden" id="error"></div>
+      </form>
+
+      <ol class="steps">
+        <li>Buy the account on our Shopee shop</li>
+        <li>Copy your Order ID from the Shopee app</li>
+        <li>Paste it here and get your login details instantly</li>
+      </ol>
+    </section>
+
+    <!-- Step 2: account details -->
+    <section id="successView" class="hidden">
+      <h1>Your account is ready</h1>
+      <p class="lead" id="successLead"></p>
+      <div class="card">
+        <div class="msg ok" style="margin-top:0">Order <strong id="okOrder"></strong> redeemed.</div>
+        <div id="accountList"></div>
+        <p class="hint hidden" id="accountNote">Need an OTP code? Log in to the email above with the same password to get it.</p>
+        <div class="msg err hidden" id="stockMsg"></div>
+        <div id="fileList"></div>
+        <p class="hint" id="expiryNote"></p>
+      </div>
+      <button class="ghost" id="againBtn" type="button">Redeem another order</button>
+    </section>
+
+    <p class="foot">Need help? Message us on Shopee chat with your Order ID.</p>
+  </main>
+
+  <script src="/redeem.js"></script>
+</body>
+</html>

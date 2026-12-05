@@ -1,0 +1,74 @@
+# Cloudflare settings for the notes redemption website.
+# Copy this file to wrangler.toml and fill in your own values (wrangler.toml is not uploaded to GitHub).
+
+name = "pdf-redeem"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+
+# The website pages (redeem page + admin page)
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# Database: stores order IDs and which notes belong to which product
+[[d1_databases]]
+binding = "DB"
+database_name = "notes-redeem-db"
+database_id = "YOUR_D1_DATABASE_ID"
+
+# File storage: stores your PDF notes
+[[kv_namespaces]]
+binding = "NOTES"
+id = "YOUR_KV_NAMESPACE_ID"
+
+# Scheduled jobs (only 2, to stay inside the free plan):
+#  "0 19 * * *"   once a day (3am Malaysia time): delete expired download links
+#  "*/10 * * * *" every 10 minutes: refresh the Shopee token, catch missed orders, backup auto-ship
+[triggers]
+crons = ["0 19 * * *", "*/10 * * * *"]
+
+# Keep the Worker's logs (Cloudflare dashboard -> Workers -> pdf-redeem -> Logs), e.g. to see rejected Shopee pushes
+[observability]
+enabled = true
+
+[vars]
+SHOP_NAME = "My PDF"
+# Name shown on the account store page
+ACC_SHOP_NAME = "Account Store"
+# Your Turnstile site key (Cloudflare -> Turnstile). Test key that always passes: 1x00000000000000000000AA
+TURNSTILE_SITE_KEY = "YOUR_TURNSTILE_SITE_KEY"
+# How many times one order ID can be redeemed (lets buyers re-download if they lose the page)
+MAX_REDEEMS = "3"
+# "1" = a buyer must press "Order Received" in Shopee for their earlier redeemed + shipped orders
+# before they can redeem a new order. "0" = off.
+REQUIRE_ORDER_RECEIVED = "1"
+# How long a download link works, in hours
+LINK_HOURS = "24"
+# This website's address (used for the Shopee connect link, push check and chat link)
+SITE_URL = "https://pdf-redeem.YOUR-SUBDOMAIN.workers.dev"
+# The account store's address (the small "acc" Worker in acc-proxy/ forwards it to this Worker)
+ACC_SITE_URL = "https://acc.YOUR-SUBDOMAIN.workers.dev"
+
+# Shopee Open Platform (not secret). The Live Key is a secret: npx wrangler secret put SHOPEE_PARTNER_KEY
+SHOPEE_PARTNER_ID = "YOUR_PARTNER_ID"
+SHOPEE_SHOP_ID = "YOUR_SHOP_ID"
+SHOPEE_HOST = "https://partner.shopeemobile.com"
+# Sent once to buyers of a notes item. {link} becomes SITE_URL
+# \n = new line. Keep {link}. Set to "" to turn automatic chat off.
+CHAT_MESSAGE = "👋 Welcome! Thanks for your order!\n\n⚡️ No need to wait for a seller response — just follow the steps below:\n\n1️⃣ Click this self-redemption link:\n🔗 {link}\n⚠️ USE Chrome browser — DO NOT use the Shopee in-app browser\n\n2️⃣ Your Order ID is already filled in. Tick the security check.\n\n3️⃣ Click Get my PDF, then tap Download for each PDF.\n\n✅ Simple as that:\nOpen link ➡️ Get my PDF ➡️ Download"
+# Sent once to buyers of an account item. {link} becomes ACC_SITE_URL/?order=ORDER_ID. "" = no chat for accounts.
+# Orders with both PDF and account items get one message with both texts.
+CHAT_MESSAGE_ACC = "👋 Welcome! Thanks for your order!\n\n⚡️ No need to wait for a seller response — just follow the steps below:\n\n1️⃣ Click this self-redemption link:\n🔗 {link}\n⚠️ USE Chrome browser — DO NOT use the Shopee in-app browser\n\n2️⃣ Your Order ID is already filled in. Tick the security check.\n\n3️⃣ Click Get my account, then copy your email and password.\n\n✅ Simple as that:\nOpen link ➡️ Get my account ➡️ Copy & log in"
+# Sent once to buyers of an OTP item. {link} becomes SITE_URL/otp?order=ORDER_ID. "" = no chat for OTP items.
+CHAT_MESSAGE_OTP = "👋 Welcome! Thanks for your order!\n\n⚡️ No need to wait for a seller response — just follow the steps below:\n\n1️⃣ Open this link when you are ready to receive the SMS:\n🔗 {link}\n⚠️ USE Chrome browser — DO NOT use the Shopee in-app browser\n\n2️⃣ Your Order ID is already filled in. Tick the security check.\n\n3️⃣ Press Get number, type the number into the app, and keep the page open — your code appears there.\n\n⚠️ Only press Get number when the app is ready to send the SMS. If no code arrives, you can get a new number from the same page. Orders are not cancelled or refunded if no OTP code is received.\n\n✅ Simple as that:\nOpen link ➡️ Get number ➡️ Copy code"
+
+# OTP numbers (HeroSMS). The API key is a secret: npx wrangler secret put HEROSMS_API_KEY
+# How many minutes a number waits for the SMS before it is cancelled (HeroSMS refunds it)
+OTP_MINUTES = "20"
+# How many numbers a buyer can try per OTP bought, when no code arrives
+OTP_MAX_TRIES = "5"
+
+# Microsoft security codes for Outlook / Hotmail accounts. Buyers are told to type this Gmail when Microsoft asks,
+# and only codes from these Gmail(s) are accepted (several: "a@gmail.com, b@gmail.com"; the first is shown to buyers).
+# The Gmail script key is a secret: npx wrangler secret put MAIL_PUSH_KEY
+MS_RECOVERY_EMAIL = "your-recovery@gmail.com"

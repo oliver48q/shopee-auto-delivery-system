@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Get Your OTP Number</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    /* OTP page look: teal instead of the PDF page's orange */
+    :root { --accent: #0f766e; }
+    @media (prefers-color-scheme: dark) { :root { --accent: #2dd4bf; --accent-ink: #042f2e; } }
+    .account .state { font-size: 14px; color: var(--muted); margin-top: 10px; }
+    .account .cred code.otp { font-size: 22px; font-weight: 800; letter-spacing: 0.08em; }
+    .account button.act { margin-top: 12px; }
+    .account .msg { margin-top: 10px; }
+  </style>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+</head>
+<body>
+  <main class="wrap">
+    <div class="brand"><span class="brand-mark">📱</span><span id="shopName">OTP Number</span></div>
+
+    <!-- Step 1: enter order ID -->
+    <section id="redeemView">
+      <h1>Get your OTP number</h1>
+      <p class="lead">Enter your Shopee Order ID to get a phone number and receive your verification code here.</p>
+
+      <form class="card" id="redeemForm">
+        <label for="orderId">Shopee Order ID</label>
+        <input type="text" id="orderId" placeholder="e.g. 241020ABCDEFGH" autocomplete="off" autocapitalize="characters" required />
+        <p class="hint">Find it in the Shopee app: Me → My Purchases → tap your order → Order ID.</p>
+
+        <div class="turnstile" id="turnstile"></div>
+
+        <button type="submit" id="submitBtn">Continue</button>
+        <div class="msg err hidden" id="error"></div>
+      </form>
+
+      <ol class="steps">
+        <li>Enter your Order ID and tick the security check</li>
+        <li>Press "Get number" and type the number into the app</li>
+        <li>Your code appears here — keep this page open</li>
+      </ol>
+    </section>
+
+    <!-- Step 2: numbers + codes -->
+    <section id="numbersView" class="hidden">
+      <h1>Your OTP number</h1>
+      <p class="lead" id="productLead"></p>
+      <div class="card">
+        <div class="msg ok" style="margin-top:0">Order <strong id="okOrder"></strong></div>
+        <div id="unitList"></div>
+        <div class="msg err hidden" id="actionError"></div>
+        <p class="hint">Only press <b>Get number</b> when the app is ready to send the SMS. A number waits for a code for a limited time. If no code comes, it is cancelled and you can get a new number. Once a code has arrived, the number is yours: you can get more codes on it while it is active, but not a new number.</p>
+      </div>
+      <button class="ghost" id="againBtn" type="button">Use another order</button>
+    </section>
+
+    <p class="foot">Need help? Message us on Shopee chat with your Order ID.</p>
+  </main>
+
+  <script src="/otp.js"></script>
+</body>
+</html>

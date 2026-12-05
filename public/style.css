@@ -1,0 +1,110 @@
+:root {
+  --bg: #f6f3ec;
+  --card: #fffdf8;
+  --ink: #1d1b16;
+  --muted: #6b665a;
+  --line: #e4ddcd;
+  --accent: #ee4d2d;      /* Shopee-ish orange-red */
+  --accent-ink: #ffffff;
+  --ok: #1f8a4c;
+  --ok-bg: #e7f5ec;
+  --err: #b42318;
+  --err-bg: #fdeceb;
+  --radius: 14px;
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, Segoe UI, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15130f;
+    --card: #1f1c17;
+    --ink: #f3efe6;
+    --muted: #a39d8f;
+    --line: #34302794;
+    --ok: #5fd08e;
+    --ok-bg: #16301f;
+    --err: #ff8f84;
+    --err-bg: #3a1a17;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.5;
+}
+a { color: var(--accent); }
+.wrap { max-width: 520px; margin: 0 auto; padding: 48px 16px 64px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; margin-bottom: 40px; }
+.brand-mark {
+  width: 34px; height: 34px; border-radius: 10px;
+  background: var(--accent); color: var(--accent-ink);
+  display: grid; place-items: center; font-size: 18px;
+}
+h1 { font-size: 30px; line-height: 1.15; margin: 0 0 8px; letter-spacing: -0.02em; }
+.lead { color: var(--muted); margin: 0 0 28px; }
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+input[type=text], input[type=password], input[type=search] {
+  width: 100%; padding: 13px 14px; font-size: 16px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: var(--bg); color: var(--ink); font-family: inherit;
+}
+input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+button, .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; padding: 13px 16px; margin-top: 18px;
+  font-family: inherit; font-size: 16px; font-weight: 700; line-height: 1;
+  color: var(--accent-ink); background: var(--accent);
+  border: 0; border-radius: 10px; cursor: pointer; text-decoration: none;
+}
+button:disabled { opacity: 0.55; cursor: wait; }
+button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.turnstile { margin-top: 18px; min-height: 65px; }
+.msg { margin-top: 18px; padding: 12px 14px; border-radius: 10px; font-size: 14px; }
+.msg.err { background: var(--err-bg); color: var(--err); }
+.msg.ok { background: var(--ok-bg); color: var(--ok); }
+.steps { display: grid; gap: 10px; margin-top: 28px; padding: 0; list-style: none; counter-reset: s; }
+.steps li { display: flex; gap: 12px; color: var(--muted); font-size: 14px; }
+.steps li::before {
+  counter-increment: s; content: counter(s);
+  flex: none; width: 22px; height: 22px; border-radius: 50%;
+  border: 1px solid var(--line); display: grid; place-items: center;
+  font-size: 12px; font-weight: 700; color: var(--ink);
+}
+.file {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px; border: 1px solid var(--line); border-radius: 10px; margin-top: 10px;
+  text-decoration: none; color: var(--ink);
+}
+.file:hover { border-color: var(--accent); }
+.file .icon { font-size: 22px; }
+.file .name { font-weight: 600; }
+.file .sub { font-size: 13px; color: var(--muted); }
+.file .go { margin-left: auto; color: var(--accent); font-weight: 700; font-size: 14px; }
+.hidden { display: none !important; }
+.foot { text-align: center; color: var(--muted); font-size: 13px; margin-top: 28px; }
+/* Delivered accounts (account store, and mixed orders on the PDF page) */
+.account { padding: 14px; border: 1px solid var(--line); border-radius: 10px; margin-top: 10px; }
+.account .title { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+.account .cred { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.account .cred .k { width: 96px; flex: none; font-size: 13px; color: var(--muted); }
+.account .cred code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 15px; padding: 8px 10px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }
+.account .cred button { width: auto; margin: 0; padding: 8px 12px; font-size: 13px; }
+.msg a { color: inherit; font-weight: 700; }
+/* Outlook / Hotmail accounts: Microsoft security code */
+.ms-code { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.ms-steps { margin: 0; padding-left: 20px; font-size: 13px; color: var(--muted); display: grid; gap: 6px; }
+.ms-steps b { color: var(--ink); }
+.ms-steps .cred { margin-top: 6px; }
+.ms-code > button { margin-top: 12px; }
+.ms-result { margin-top: 10px; font-size: 14px; }
+.ms-result:empty { display: none; }
+.ms-result .hint { margin-top: 6px; }

@@ -1,0 +1,1792 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Admin — PDF Redeem</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    .wrap { max-width: 900px; }
+    .grid { display: grid; gap: 16px; }
+    @media (min-width: 760px) { .two { grid-template-columns: 1fr 1fr; } }
+    h2 { font-size: 18px; margin: 0 0 4px; }
+    .card p.hint { margin-bottom: 12px; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row button { width: auto; margin-top: 0; padding: 11px 14px; font-size: 14px; }
+    input[type=file] { width: 100%; font-family: inherit; color: var(--muted); margin-top: 4px; }
+    .field { margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    td.small button { width: auto; margin: 0 4px 0 0; padding: 6px 8px; font-size: 12px; }
+    /* Files of one PDF row: name + small Replace / ✕ buttons */
+    .file-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 3px 0; }
+    .file-line span { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+    .file-line button.mini { width: auto; margin: 0; padding: 4px 8px; font-size: 11px; }
+    .stat { font-size: 13px; color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    /* ---- dashboard layout: side menu + content ---- */
+    .shell { display: flex; min-height: 100vh; }
+    .sidebar { width: 232px; flex: none; display: flex; flex-direction: column; gap: 4px; padding: 20px 14px;
+      background: var(--card); border-right: 1px solid var(--line); position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    .side-brand { margin: 0 6px 20px; }
+    .nav-item { width: 100%; margin: 0; justify-content: flex-start; gap: 10px; padding: 11px 12px; border-radius: 10px;
+      background: transparent; color: var(--ink); font-size: 15px; font-weight: 600; }
+    .nav-item:hover { background: var(--bg); }
+    .nav-item.active { background: var(--accent); color: var(--accent-ink); }
+    .nav-item .count { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 999px; font-size: 12px; background: var(--err-bg); color: var(--err); }
+    .nav-item .count:empty { display: none; }
+    .side-logout { margin-top: auto; }
+    .content { flex: 1; min-width: 0; padding: 20px 28px 56px; }
+    .topbar { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+    .topbar h1 { font-size: 22px; margin: 0; }
+    .burger { width: auto; margin: 0; padding: 8px 13px; font-size: 18px; line-height: 1; }
+    .views { max-width: 1040px; }
+    .view { grid-template-columns: minmax(0, 1fr); } /* never wider than the screen */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .stat-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+    .stat-card .v { font-size: 28px; font-weight: 800; line-height: 1.1; }
+    .stat-card .k { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .stat-card.warn .v { color: var(--err); }
+    .backdrop { display: none; }
+    .shell.collapsed .sidebar { display: none; }
+    /* Phones: the menu slides in over the page */
+    @media (max-width: 860px) {
+      .sidebar { position: fixed; left: 0; top: 0; z-index: 20; transform: translateX(-100%); transition: transform .2s ease; box-shadow: 0 0 40px #0004; }
+      .shell.collapsed .sidebar { display: flex; }
+      .shell.menu-open .sidebar { transform: none; }
+      .shell.menu-open .backdrop { display: block; position: fixed; inset: 0; z-index: 10; background: #0006; }
+      .content { padding: 14px 16px 48px; }
+    }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--line); color: var(--ink); }
+    .badge.ok { background: var(--ok-bg); color: var(--ok); }
+    .badge.err { background: var(--err-bg); color: var(--err); }
+    .error-text { color: var(--err); font-size: 12px; margin-top: 4px; max-width: 260px; }
+    #connectBtn { width: auto; }
+    .var-group { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+    .var-group b { display: block; margin-bottom: 6px; font-size: 13px; }
+    .var-group label { display: flex; gap: 8px; align-items: center; font-weight: 400; margin: 4px 0 0; }
+    .var-group .stat { margin-top: 6px; }
+    textarea, select, input[type=number] { width: 100%; padding: 11px 12px; font-size: 14px; font-family: inherit; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); }
+    textarea { font-family: ui-monospace, Consolas, monospace; resize: vertical; }
+    h3 { font-size: 15px; margin: 0; }
+    .low { color: var(--err); font-weight: 700; }
+    td .remark-input { padding: 7px 9px; font-size: 13px; }
+    td .saved { font-size: 12px; min-height: 0; margin-top: 2px; }
+    td.remark { color: var(--muted); max-width: 180px; overflow-wrap: anywhere; }
+    /* Stock table: one block per Item ID; lines between its variations are faint, the line under the block is normal */
+    #notesBody td.inner,
+    #otpProducts td.inner,
+    #stockSummary td.inner { border-bottom: 1px dashed var(--line); border-bottom-color: color-mix(in srgb, var(--line) 50%, transparent); }
+    td .item-total { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    #stockSummary td.product-actions button { display: block; margin: 0 0 6px; }
+  </style>
+</head>
+<body>
+  <!-- Login -->
+  <main class="wrap" id="loginWrap">
+    <div class="brand"><span class="brand-mark">⚙️</span>Seller admin</div>
+    <form class="card" id="loginView" style="max-width:420px">
+      <h2>Admin login</h2>
+      <p class="hint">Use the ADMIN_PASSWORD you set during setup.</p>
+      <input type="password" id="pw" placeholder="Admin password" required />
+      <button type="submit">Log in</button>
+      <div class="msg err hidden" id="loginErr"></div>
+    </form>
+  </main>
+
+  <div id="app" class="shell hidden">
+    <!-- Side menu (☰ opens/closes it) -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand side-brand"><span class="brand-mark">⚙️</span>Seller admin</div>
+      <button class="nav-item" data-view="acc">🔑 Accounts <span class="count" id="navAcc"></span></button>
+      <button class="nav-item" data-view="stockdb">🗂️ Stock database</button>
+      <button class="nav-item" data-view="pdf">📘 PDF Notes</button>
+      <button class="nav-item" data-view="otp">📱 OTP numbers <span class="count" id="navOtp"></span></button>
+      <button class="nav-item" data-view="orders">🧾 Orders <span class="count" id="navOrders"></span></button>
+      <button class="nav-item" data-view="shopee">🛒 Shopee shop <span class="count" id="navShopee"></span></button>
+      <button class="ghost side-logout" id="logoutBtn">Log out</button>
+    </aside>
+    <div class="backdrop" id="backdrop"></div>
+
+    <div class="content">
+      <header class="topbar">
+        <button class="ghost burger" id="burger" type="button" aria-label="Menu">☰</button>
+        <h1 id="viewTitle">Accounts</h1>
+      </header>
+
+      <div class="views">
+    <!-- ======================== Shopee dashboard ======================== -->
+    <div class="view grid hidden" data-view="shopee">
+      <section class="card">
+        <h2>Shopee shop</h2>
+        <p class="hint" id="shopeeStatus">Checking…</p>
+        <div class="msg err hidden" id="shopeeExpiry"></div>
+        <button type="button" id="connectBtn">Connect Shopee shop</button>
+        <div class="msg hidden" id="shopeeMsg"></div>
+      </section>
+    </div>
+
+    <!-- ======================== PDF Notes dashboard ======================== -->
+    <div class="view grid hidden" data-view="pdf">
+      <div class="stats">
+        <div class="stat-card"><div class="v" id="statPdfCount">–</div><div class="k">PDFs uploaded</div></div>
+        <div class="stat-card"><div class="v" id="statPdfItems">–</div><div class="k">Shopee products linked</div></div>
+        <div class="stat-card"><div class="v" id="statPdfOrders">–</div><div class="k">Orders that got PDFs (last 100)</div></div>
+      </div>
+
+      <div class="grid two">
+        <!-- Import orders -->
+        <section class="card">
+          <h2>Import orders (backup)</h2>
+          <p class="hint">Only needed if the Shopee connection is down. Seller Centre → My Orders → Export, then upload the .xlsx (or .csv) file here. These orders get PDFs by <b>keyword</b>.</p>
+          <input type="file" id="orderFile" accept=".xlsx,.xls,.csv" />
+          <div class="msg hidden" id="importMsg"></div>
+
+          <div class="field">
+            <label for="manualId">Or add one order by hand</label>
+            <div class="row">
+              <input type="text" id="manualId" placeholder="Order ID" />
+              <input type="text" id="manualProduct" placeholder="Product name" />
+              <button type="button" id="manualBtn">Add</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Upload notes -->
+        <form class="card" id="noteForm">
+          <h2 id="noteHeading">Upload PDF</h2>
+          <p class="hint">Buyers get this file if their order contains one of the <b>Shopee Item IDs</b> (the number at the end of the product link). The <b>keyword</b> is only used for imported orders.</p>
+          <div class="field"><label for="noteTitle">Title</label><input type="text" id="noteTitle" placeholder="Biology Chapter 1 Notes" />
+            <p class="hint hidden" id="noteTitleHint">Several files: each one is titled with its file name (after this title, if you type one).</p></div>
+          <div class="field">
+            <label for="noteItems">Shopee Item IDs (comma separated)</label>
+            <div class="row">
+              <input type="text" id="noteItems" placeholder="12345678901" inputmode="numeric" />
+              <button type="button" class="ghost" id="loadVarBtn">Load variations</button>
+            </div>
+            <div id="variationBox"></div>
+            <div class="msg hidden" id="varMsg"></div>
+          </div>
+          <div class="field"><label for="noteKeyword">Keyword (optional, for imported orders)</label><input type="text" id="noteKeyword" placeholder="BIOLOGY" /></div>
+          <div class="field" id="noteFileField"><label for="noteFile">Files (PDF, max 25 MB each — you can pick several)</label><input type="file" id="noteFile" multiple required />
+            <div class="hint" id="noteFileList"></div></div>
+          <!-- Only while editing: the group's files, and adding more -->
+          <div class="field hidden" id="noteEditFileField">
+            <label>Files</label>
+            <div class="hint" id="noteCurrentFiles" style="margin-top:0;white-space:pre-line"></div>
+            <p class="hint">To replace or delete one file, use the buttons next to it in <b>Your PDFs</b> below.</p>
+            <label for="noteMoreFiles" style="font-weight:500;margin-top:12px">Add more files (optional, you can pick several, max 25 MB each)</label>
+            <input type="file" id="noteMoreFiles" accept=".pdf,application/pdf" multiple />
+            <div class="hint" id="noteMoreList" style="white-space:pre-line"></div>
+          </div>
+          <button type="submit" id="noteBtn">Upload PDF</button>
+          <button type="button" class="ghost hidden" id="noteDeleteBtn" style="color:var(--err)">Delete all files</button>
+          <button type="button" class="ghost hidden" id="cancelEditBtn">Cancel editing</button>
+          <div class="msg hidden" id="noteMsg"></div>
+        </form>
+      </div>
+
+      <!-- Notes list -->
+      <section class="card">
+        <h2>Your PDFs</h2>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Item ID</th><th>Variation</th><th>Title</th><th>Keyword</th><th>Files</th><th></th></tr></thead>
+          <tbody id="notesBody"></tbody>
+        </table></div>
+      </section>
+    </div>
+
+    <!-- ======================== Accounts dashboard ======================== -->
+    <div class="view grid hidden" data-view="acc">
+      <div class="stats">
+        <div class="stat-card"><div class="v" id="statAccAvail">–</div><div class="k">Accounts available</div></div>
+        <div class="stat-card"><div class="v" id="statAccDelivered">–</div><div class="k">Accounts delivered</div></div>
+        <div class="stat-card" id="statAccLowCard"><div class="v" id="statAccLow">–</div><div class="k">Products with low stock</div></div>
+        <div class="stat-card"><div class="v" id="statAccProblem">–</div><div class="k">Problem accounts</div></div>
+      </div>
+
+      <!-- Account stock -->
+      <section class="card">
+        <h2>Account stock</h2>
+        <p class="hint">Buyers of this Item ID get one account per quantity on the account store. Paste one account per line as <code>email:password</code>. Passwords are stored encrypted and never shown here.</p>
+        <div class="field">
+          <label for="stockItem">Shopee Item ID</label>
+          <div class="row">
+            <input type="text" id="stockItem" placeholder="Item ID" inputmode="numeric" />
+            <button type="button" class="ghost" id="stockVarBtn">Load variations</button>
+          </div>
+          <select id="stockModel" class="hidden" style="margin-top:8px"><option value="">All variations</option></select>
+        </div>
+        <div class="field">
+          <label for="stockLines">Accounts (email:password, one per line)</label>
+          <textarea id="stockLines" rows="5" spellcheck="false" autocomplete="off" placeholder="name@example.com:password123"></textarea>
+        </div>
+        <div class="field">
+          <label for="stockRemark">Remark for these accounts (optional)</label>
+          <input type="text" id="stockRemark" maxlength="300" placeholder="e.g. Supplier A, batch 27/11" />
+        </div>
+        <button type="button" id="stockAddBtn">Add accounts</button>
+        <div class="msg hidden" id="stockAddMsg"></div>
+
+        <div class="table-wrap"><table>
+          <thead><tr><th>Item ID</th><th>Remark</th><th>Variation</th><th>Available</th><th>Delivered</th><th>Problem</th><th></th><th></th></tr></thead>
+          <tbody id="stockSummary"></tbody>
+        </table></div>
+        <div class="row" style="margin-top:8px">
+          <label for="lowStock" class="stat" style="margin:0">Show "low stock" when fewer than</label>
+          <input type="number" id="lowStock" min="0" max="999" style="width:80px" />
+          <span class="stat">accounts are left</span>
+        </div>
+
+        <div class="row" style="margin-top:18px; justify-content:space-between">
+          <h3>Accounts</h3>
+          <div class="row">
+            <select id="stockStatus" style="width:auto" autocomplete="off">
+              <option value="available" selected>Available</option>
+              <option value="delivered">Delivered</option>
+              <option value="problem">Problem</option>
+            </select>
+            <input type="search" id="stockSearch" placeholder="Order ID" style="width:160px" />
+          </div>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Order</th><th>Item (variation)</th><th>Email/Account</th><th>Password</th><th>Date</th><th></th></tr></thead>
+          <tbody id="stockList"></tbody>
+        </table></div>
+        <div class="msg hidden" id="stockListMsg"></div>
+      </section>
+
+      <section class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2>Microsoft security codes</h2>
+          <button type="button" class="ghost" id="mailCodesBtn" style="width:auto;margin:0">Refresh</button>
+        </div>
+        <p class="hint">Codes Microsoft sent to your recovery Gmail for Outlook / Hotmail accounts. Buyers see a code on the account store only for an account in their own order, for 10 minutes.</p>
+        <div class="msg hidden" id="mailCodesMsg"></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Received</th><th>Account (hidden by Microsoft)</th><th>Code</th><th>Gmail</th><th>Shown to order</th></tr></thead>
+          <tbody id="mailCodes"></tbody>
+        </table></div>
+      </section>
+    </div>
+
+    <!-- ======================== Stock database (remark per account) ======================== -->
+    <div class="view grid hidden" data-view="stockdb">
+      <section class="card">
+        <h2>Stock database</h2>
+        <p class="hint">Every account of every product, with your own remark on each one (supplier, batch, problems…). Only you see remarks. Passwords are not shown here.</p>
+        <div class="row db-filters" style="margin-top:12px; flex-wrap:wrap">
+          <select id="dbProduct" style="flex:2; min-width:200px"><option value="">All products</option></select>
+          <select id="dbStatus" style="flex:1; min-width:130px" autocomplete="off">
+            <option value="available" selected>Available</option>
+            <option value="">Any status</option>
+            <option value="delivered">Delivered</option>
+            <option value="problem">Problem</option>
+          </select>
+          <input type="search" id="dbSearch" placeholder="Search email, order or remark" style="flex:2; min-width:200px" />
+        </div>
+        <div class="row" style="margin-top:12px; flex-wrap:wrap">
+          <input type="text" id="dbBulkRemark" maxlength="300" placeholder="Remark for the ticked accounts (empty = remove)" style="flex:1; min-width:220px" />
+          <button type="button" id="dbBulkBtn" disabled>Set remark (0 ticked)</button>
+        </div>
+        <div class="msg hidden" id="dbMsg"></div>
+        <p class="stat" id="dbCount" style="margin-top:12px"></p>
+        <div class="table-wrap"><table>
+          <thead><tr><th><input type="checkbox" id="dbAll" title="Tick all shown" /></th><th>Item (variation)</th><th>Email/Account</th><th>Status</th><th>Order</th><th>Added</th><th style="min-width:220px">Remark</th></tr></thead>
+          <tbody id="dbBody"></tbody>
+        </table></div>
+        <button type="button" class="ghost hidden" id="dbMore">Show more</button>
+      </section>
+    </div>
+
+    <!-- ======================== OTP numbers (HeroSMS) ======================== -->
+    <div class="view grid hidden" data-view="otp">
+      <div class="stats">
+        <div class="stat-card" id="statOtpBalanceCard"><div class="v" id="statOtpBalance">–</div><div class="k">HeroSMS balance</div></div>
+        <div class="stat-card"><div class="v" id="statOtpProducts">–</div><div class="k">Products linked</div></div>
+        <div class="stat-card"><div class="v" id="statOtpWaiting">–</div><div class="k">Waiting for SMS</div></div>
+        <div class="stat-card"><div class="v" id="statOtpReceived">–</div><div class="k">Codes received (last 100)</div></div>
+      </div>
+
+      <section class="card">
+        <h2>Link a product to HeroSMS</h2>
+        <p class="hint">Buyers of this Item ID get one phone number per quantity on the OTP page (<a id="otpPageLink" href="/otp" target="_blank">/otp</a>) and see the SMS code there. Numbers are rented from your HeroSMS balance only when the buyer presses <b>Get number</b>; numbers without a code are cancelled and refunded.</p>
+        <div class="msg err hidden" id="otpKeyMsg"></div>
+        <div class="field">
+          <label for="otpItem">Shopee Item ID</label>
+          <div class="row">
+            <input type="text" id="otpItem" placeholder="Item ID" inputmode="numeric" />
+            <button type="button" class="ghost" id="otpVarBtn">Load variations</button>
+          </div>
+          <select id="otpModel" class="hidden" style="margin-top:8px"><option value="">All variations</option></select>
+        </div>
+        <div class="grid two" style="gap:12px">
+          <div class="field">
+            <label for="otpService">HeroSMS service</label>
+            <input type="text" id="otpService" list="otpServiceList" placeholder="Type to search, e.g. Telegram" autocomplete="off" />
+            <datalist id="otpServiceList"></datalist>
+          </div>
+          <div class="field">
+            <label for="otpCountry">Country</label>
+            <select id="otpCountry"><option value="">Loading…</option></select>
+          </div>
+        </div>
+        <p class="hint" id="otpPrice"></p>
+        <div class="grid two" style="gap:12px">
+          <div class="field">
+            <label for="otpMaxPrice">Max price per number (optional)</label>
+            <input type="number" id="otpMaxPrice" min="0" step="0.01" placeholder="Any price" />
+          </div>
+          <div class="field">
+            <label for="otpLabel">Name the buyer sees (optional)</label>
+            <input type="text" id="otpLabel" placeholder="e.g. Telegram Malaysia number" />
+          </div>
+        </div>
+        <button type="button" id="otpSaveBtn">Save</button>
+        <div class="msg hidden" id="otpMsg"></div>
+
+        <div class="table-wrap"><table>
+          <thead><tr><th>Item ID</th><th>Variation</th><th>Service</th><th>Country</th><th>Max price</th><th>Buyer sees</th><th></th></tr></thead>
+          <tbody id="otpProducts"></tbody>
+        </table></div>
+      </section>
+
+      <section class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2>Numbers rented</h2>
+          <input type="search" id="otpSearch" placeholder="Order ID" style="width:160px" />
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Order</th><th>For</th><th>Number</th><th>Code</th><th>Status</th><th>Cost</th><th>Date</th><th></th></tr></thead>
+          <tbody id="otpRentals"></tbody>
+        </table></div>
+      </section>
+
+      <section class="card">
+        <h2>Blocked orders</h2>
+        <p class="hint">A blocked order can't open the OTP page: no new number, no new code, and it no longer sees its number or old codes. Numbers still waiting for an SMS are cancelled (refunded to your HeroSMS balance).</p>
+        <div class="grid two" style="gap:12px">
+          <div class="field">
+            <label for="otpBlockId">Order ID</label>
+            <input type="text" id="otpBlockId" placeholder="e.g. 241020ABCDEFGH" />
+          </div>
+          <div class="field">
+            <label for="otpBlockNote">Reason (optional, only you see it)</label>
+            <input type="text" id="otpBlockNote" placeholder="e.g. abuse, asked many numbers" />
+          </div>
+        </div>
+        <button type="button" id="otpBlockBtn">Block this order</button>
+        <div class="msg hidden" id="otpBlockMsg"></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Order</th><th>Reason</th><th>Blocked on</th><th></th></tr></thead>
+          <tbody id="otpBlocked"></tbody>
+        </table></div>
+      </section>
+    </div>
+
+    <!-- ======================== Orders ======================== -->
+    <div class="view grid hidden" data-view="orders">
+      <section class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2>Orders</h2>
+          <span class="stat" id="orderStats"></span>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <input type="search" id="search" placeholder="Search order ID" />
+          <button type="button" class="ghost" id="fetchOrderBtn" style="width:auto;margin:0" title="Ask Shopee about this Order ID now">Check on Shopee</button>
+        </div>
+        <div class="msg hidden" id="fetchOrderMsg"></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Order ID</th><th>Status</th><th>Product</th><th>Chat</th><th>Redeemed</th><th>Delivered</th><th>Shipping</th><th></th></tr></thead>
+          <tbody id="ordersBody"></tbody>
+        </table></div>
+      </section>
+    </div>
+      </div><!-- /views -->
+    </div><!-- /content -->
+  </div><!-- /app -->
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let password = "";
+    try { password = sessionStorage.getItem("adminPw") || ""; } catch (e) {}
+
+    async function api(path, opts = {}) {
+      const headers = { Authorization: "Bearer " + password, ...(opts.headers || {}) };
+      if (opts.json) { headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(opts.json); }
+      const res = await fetch("/api/admin/" + path, { ...opts, headers });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) { logout(); throw new Error("Wrong password"); }
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    function msg(el, text, ok) {
+      el.textContent = text;
+      el.className = "msg " + (ok ? "ok" : "err");
+    }
+
+    // ---------- login ----------
+    $("loginView").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      password = $("pw").value;
+      try {
+        await api("ping");
+        try { sessionStorage.setItem("adminPw", password); } catch (e) {}
+        showApp();
+      } catch (err) { msg($("loginErr"), "Wrong password.", false); }
+    });
+
+    function logout() {
+      password = "";
+      try { sessionStorage.removeItem("adminPw"); } catch (e) {}
+      $("app").classList.add("hidden");
+      $("loginWrap").classList.remove("hidden");
+    }
+    $("logoutBtn").addEventListener("click", logout);
+
+    function showApp() {
+      $("loginWrap").classList.add("hidden");
+      $("app").classList.remove("hidden");
+      const fromUrl = location.hash.slice(1);
+      let saved = "";
+      try { saved = localStorage.getItem("adminView") || ""; } catch (e) {}
+      // Coming back from "Connect Shopee shop" opens the Shopee page
+      showView(new URLSearchParams(location.search).get("shopee") ? "shopee" : (VIEWS[fromUrl] ? fromUrl : (VIEWS[saved] ? saved : "acc")));
+      loadShopee(); loadNotes(); loadStock(); loadOrders(); loadOtp(); loadStockDb();
+    }
+
+    // ---------- side menu (☰) ----------
+    const VIEWS = { acc: "Accounts", stockdb: "Stock database", pdf: "PDF Notes", otp: "OTP numbers", orders: "Orders", shopee: "Shopee shop" };
+    const isPhone = () => window.matchMedia("(max-width: 860px)").matches;
+
+    function showView(view) {
+      for (const el of document.querySelectorAll(".view")) el.classList.toggle("hidden", el.dataset.view !== view);
+      for (const btn of document.querySelectorAll(".nav-item")) btn.classList.toggle("active", btn.dataset.view === view);
+      $("viewTitle").textContent = VIEWS[view];
+      try { localStorage.setItem("adminView", view); } catch (e) {}
+      history.replaceState(null, "", location.pathname + location.search + "#" + view);
+      $("app").classList.remove("menu-open"); // phones: close the menu after picking
+      window.scrollTo(0, 0);
+    }
+    for (const btn of document.querySelectorAll(".nav-item")) btn.addEventListener("click", () => showView(btn.dataset.view));
+
+    // ☰: on phones the menu slides over the page; on computers it hides/shows the menu
+    $("burger").addEventListener("click", () => {
+      if (isPhone()) $("app").classList.toggle("menu-open");
+      else $("app").classList.toggle("collapsed");
+    });
+    $("backdrop").addEventListener("click", () => $("app").classList.remove("menu-open"));
+
+    // Red number next to a menu item ("" hides it)
+    const setCount = (id, n) => { $(id).textContent = n ? String(n) : ""; };
+
+    // ---------- account stock ----------
+    $("stockVarBtn").addEventListener("click", async () => {
+      const item = $("stockItem").value.replace(/\D/g, "");
+      if (!item) return msg($("stockAddMsg"), "Type an Item ID first.", false);
+      $("stockVarBtn").disabled = true;
+      try {
+        const r = await api("shopee/models?item_id=" + item);
+        const sel = $("stockModel");
+        sel.innerHTML = '<option value="">All variations</option>';
+        for (const m of r.models) {
+          const opt = document.createElement("option");
+          opt.value = m.modelId;
+          opt.textContent = m.name + (m.available === false ? " (unavailable)" : "");
+          sel.appendChild(opt);
+        }
+        sel.classList.toggle("hidden", !r.models.length);
+        if (!r.models.length) msg($("stockAddMsg"), "This item has no variations.", true);
+        else $("stockAddMsg").classList.add("hidden");
+      } catch (err) { msg($("stockAddMsg"), err.message, false); }
+      $("stockVarBtn").disabled = false;
+    });
+    // A different item: its old variation list no longer applies
+    $("stockItem").addEventListener("input", () => {
+      $("stockModel").innerHTML = '<option value="">All variations</option>';
+      $("stockModel").classList.add("hidden");
+    });
+
+    $("stockAddBtn").addEventListener("click", async () => {
+      const sel = $("stockModel");
+      const modelId = sel.value;
+      $("stockAddBtn").disabled = true;
+      try {
+        const r = await api("accounts/add", { method: "POST", json: {
+          itemId: $("stockItem").value, modelId, modelLabel: modelId ? sel.options[sel.selectedIndex].textContent : "",
+          lines: $("stockLines").value, remark: $("stockRemark").value,
+        } });
+        msg($("stockAddMsg"), `Added ${r.added} account(s).` +
+          (r.duplicates ? ` ${r.duplicates} already in stock (skipped).` : "") +
+          (r.invalid ? ` ${r.invalid} line(s) not in email:password format (skipped).` : "") +
+          (r.chatsSent ? ` Sent the chat to ${r.chatsSent} waiting order(s).` : "") +
+          (r.chatsFailed ? ` ${r.chatsFailed} chat(s) failed — see Orders (Resend chat).` : ""), true);
+        $("stockLines").value = ""; $("stockRemark").value = "";
+        loadStock(); loadOrders(); loadStockDb();
+      } catch (err) { msg($("stockAddMsg"), err.message, false); }
+      $("stockAddBtn").disabled = false;
+    });
+
+    $("stockStatus").addEventListener("change", loadStockList);
+    let stockTimer;
+    $("stockSearch").addEventListener("input", () => { clearTimeout(stockTimer); stockTimer = setTimeout(loadStockList, 300); });
+
+    // Low-stock level: your choice, remembered in this browser (default 5)
+    const lowStockLevel = () => {
+      let n = 5;
+      try { const v = localStorage.getItem("lowStock"); if (v !== null && v !== "") n = Number(v); } catch (e) {}
+      return Number.isFinite(n) && n >= 0 ? n : 5;
+    };
+    $("lowStock").value = lowStockLevel();
+    $("lowStock").addEventListener("change", () => {
+      try { localStorage.setItem("lowStock", String(Math.max(0, parseInt($("lowStock").value, 10) || 0))); } catch (e) {}
+      renderStockSummary();
+    });
+
+    let stockSummary = [];
+    async function loadStock() {
+      stockSummary = (await api("accounts/summary")).items;
+      renderStockSummary();
+      loadStockList();
+      loadMailCodes();
+    }
+
+    // ---------- Microsoft security codes (from the recovery Gmail) ----------
+    async function loadMailCodes() {
+      let r;
+      try { r = await api("mailcodes"); }
+      catch (err) { return msg($("mailCodesMsg"), err.message, false); }
+      if (!r.keySet) {
+        msg($("mailCodesMsg"), "Not set up yet: run  npx wrangler secret put MAIL_PUSH_KEY  and add the Gmail script (see tools/gmail-code-forwarder.gs).", false);
+      } else {
+        $("mailCodesMsg").classList.add("hidden");
+      }
+      const body = $("mailCodes");
+      body.innerHTML = "";
+      if (!r.codes.length) body.innerHTML = '<tr><td colspan="5" class="stat">No codes received yet.</td></tr>';
+      for (const c of r.codes) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = "<td></td><td></td><td></td><td></td><td></td>";
+        tr.children[0].textContent = new Date(c.received_at).toLocaleString();
+        tr.children[1].textContent = c.masked;
+        tr.children[2].textContent = c.code;
+        tr.children[3].textContent = c.gmail || "—";
+        tr.children[4].textContent = c.seen_order || "—";
+        body.appendChild(tr);
+      }
+    }
+    $("mailCodesBtn").addEventListener("click", loadMailCodes);
+
+    // Variation name for the admin page
+    const variationName = (s) => (s.model_id ? (s.model_label || s.model_id) : "All variations");
+
+    function renderStockSummary() {
+      const body = $("stockSummary");
+      const low = lowStockLevel();
+      // Dashboard numbers
+      const sum = (k) => stockSummary.reduce((n, s) => n + (s[k] || 0), 0);
+      const lowCount = stockSummary.filter((s) => s.available < low).length;
+      $("statAccAvail").textContent = sum("available");
+      $("statAccDelivered").textContent = sum("delivered");
+      $("statAccProblem").textContent = sum("problem");
+      $("statAccLow").textContent = lowCount;
+      $("statAccLowCard").classList.toggle("warn", lowCount > 0);
+      setCount("navAcc", lowCount);
+      body.innerHTML = "";
+      if (!stockSummary.length) body.innerHTML = '<tr><td colspan="8" class="stat">No accounts yet. Add some above.</td></tr>';
+      // One block per Item ID: Item ID, remark and the product buttons once (spanning all its variation lines)
+      const byItem = new Map();
+      for (const s of stockSummary) {
+        if (!byItem.has(s.item_id)) byItem.set(s.item_id, []);
+        byItem.get(s.item_id).push(s);
+      }
+      for (const rows of byItem.values()) rows.forEach((s, i) => {
+        const firstRowOfItem = i === 0;
+        const span = rows.length;
+        const tr = document.createElement("tr");
+        const cell = (cls) => { const td = document.createElement("td"); if (cls) td.className = cls; tr.appendChild(td); return td; };
+        const button = (actions, label, onclick) => {
+          const b = document.createElement("button");
+          b.className = "ghost";
+          b.textContent = label;
+          b.onclick = onclick;
+          actions.appendChild(b);
+        };
+        if (firstRowOfItem) {
+          const idCell = cell();
+          idCell.rowSpan = span;
+          idCell.textContent = s.item_id;
+          if (span > 1) {
+            const total = document.createElement("div");
+            total.className = "item-total";
+            total.textContent = `${span} variations · ${rows.reduce((n, x) => n + x.available, 0)} available`;
+            idCell.appendChild(total);
+          }
+          const remarkCell = cell("remark");
+          remarkCell.rowSpan = span;
+          remarkCell.textContent = s.remark || "—";
+        }
+        // Faint line between variations of the same item, normal line under the last one
+        const inner = i < span - 1 ? "inner" : "";
+        cell(inner).textContent = variationName(s);
+        const availCell = cell(inner);
+        availCell.textContent = s.available;
+        if (s.available < low) {
+          availCell.classList.add("low");
+          availCell.textContent = `${s.available} ⚠️ low stock`;
+        }
+        cell(inner).textContent = s.delivered;
+        cell(inner).textContent = s.problem;
+        const actions = cell(("small " + inner).trim());
+        // Product-level buttons once per Item ID
+        if (firstRowOfItem) {
+          const productActions = document.createElement("td");
+          productActions.className = "small product-actions";
+          productActions.rowSpan = span;
+          button(productActions, "Remark", async () => {
+            const remark = prompt(`Remark for item ${s.item_id} (only you see it; empty = remove):`, s.remark || "");
+            if (remark === null) return;
+            try { await api("accounts/remark", { method: "POST", json: { itemId: s.item_id, remark } }); }
+            catch (err) { return msg($("stockListMsg"), err.message, false); }
+            loadStock();
+          });
+          button(productActions, "Delete product", async () => {
+            const rows = stockSummary.filter((x) => x.item_id === s.item_id);
+            const avail = rows.reduce((n, x) => n + x.available + x.problem, 0);
+            const deliv = rows.reduce((n, x) => n + x.delivered, 0);
+            if (!confirm(`Delete item ${s.item_id} from the stock table?\n\n` +
+              `• ${avail} available/problem account(s) will be DELETED.\n` +
+              `• ${deliv} delivered account(s) are kept, so those buyers can still open their link.\n\n` +
+              `Adding stock to this Item ID later shows it again.`)) return;
+            try {
+              const r = await api("accounts/delete-item", { method: "POST", json: { itemId: s.item_id } });
+              msg($("stockListMsg"), `Deleted item ${s.item_id}: ${r.deleted} account(s) removed, ${r.keptDelivered} delivered kept.`, true);
+            } catch (err) { msg($("stockListMsg"), err.message, false); }
+            loadStock();
+          });
+          tr.appendChild(productActions);
+        }
+        if (s.available > 0) {
+          // Move: all available accounts of this row -> another Item ID (and variation)
+          button(actions, "Move", () => moveStock(s));
+        }
+        if (s.model_id) {
+          // Rename how this variation is shown here (Shopee itself is not changed)
+          const rename = document.createElement("button");
+          rename.className = "ghost";
+          rename.textContent = "Rename";
+          rename.onclick = async () => {
+            const label = prompt("New name for this variation (only on this admin page):", variationName(s));
+            if (label === null || !label.trim()) return;
+            try { await api("accounts/rename-variation", { method: "POST", json: { itemId: s.item_id, modelId: s.model_id, label: label.trim() } }); }
+            catch (err) { return msg($("stockListMsg"), err.message, false); }
+            loadStock();
+          };
+          actions.appendChild(rename);
+        }
+        body.appendChild(tr);
+      });
+    }
+
+    // Move all available accounts of one stock row to another Item ID / variation
+    async function moveStock(s) {
+      const toItem = prompt(`Move ${s.available} available account(s) of item ${s.item_id} (${variationName(s)}) to which Item ID?`, "");
+      if (toItem === null) return;
+      const item = toItem.replace(/\D/g, "");
+      if (!item) return msg($("stockListMsg"), "Enter a valid Item ID.", false);
+      const choices = [{ modelId: "", name: "All variations" }, ...(await variationChoices(item))];
+      let target = choices[0];
+      if (choices.length > 1) {
+        const pick = prompt("Variation of item " + item + " — type a number:\n" + choices.map((c, i) => `${i} = ${c.name}`).join("\n"), "0");
+        if (pick === null) return;
+        target = choices[parseInt(pick, 10)];
+        if (!target) return msg($("stockListMsg"), "That number is not in the list.", false);
+      }
+      // How many: oldest accounts first; empty = all
+      const howMany = prompt(`How many accounts to move? (1 to ${s.available}, leave empty for all ${s.available})`, "");
+      if (howMany === null) return;
+      const count = howMany.trim() === "" ? s.available : parseInt(howMany, 10);
+      if (!Number.isInteger(count) || count < 1 || count > s.available) {
+        return msg($("stockListMsg"), `Enter a number from 1 to ${s.available}.`, false);
+      }
+      if (!confirm(`Move ${count} of ${s.available} account(s) to item ${item} (${target.name})?`)) return;
+      try {
+        const r = await api("accounts/move", { method: "POST", json: {
+          fromItemId: s.item_id, fromModelId: s.model_id || "", toItemId: item, toModelId: target.modelId, toModelLabel: target.name, count,
+        } });
+        msg($("stockListMsg"), `Moved ${r.moved} account(s) to item ${item} (${target.name}). ${r.left} left on item ${s.item_id}.` +
+          (r.skipped ? ` ${r.skipped} skipped (that item already has the same email).` : "") +
+          (r.chatsSent ? ` Sent the chat to ${r.chatsSent} waiting order(s).` : ""), true);
+      } catch (err) { msg($("stockListMsg"), err.message, false); }
+      loadStock(); loadOrders();
+    }
+
+    // Variations you can move an account to: from Shopee if connected, else the ones already in stock
+    async function variationChoices(itemId) {
+      try {
+        const r = await api("shopee/models?item_id=" + itemId);
+        if (r.models.length) return r.models.map((m) => ({ modelId: m.modelId, name: m.name }));
+      } catch (e) {}
+      return stockSummary.filter((s) => s.item_id === itemId && s.model_id).map((s) => ({ modelId: s.model_id, name: variationName(s) }));
+    }
+
+    async function loadStockList() {
+      const status = $("stockStatus").value;
+      const q = $("stockSearch").value.trim();
+      const data = await api(`accounts?status=${status}` + (q ? "&q=" + encodeURIComponent(q) : ""));
+      const body = $("stockList");
+      body.innerHTML = "";
+      if (!data.accounts.length) body.innerHTML = '<tr><td colspan="6" class="stat">None.</td></tr>';
+      for (const a of data.accounts) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = "<td></td><td></td><td></td><td class='small'><span class='pw'>••••••</span> <button class='ghost show'>Show</button></td><td></td><td class='small'></td>";
+        // Show: fetch this one password, display it for 30 seconds, then hide it again
+        const pwText = tr.querySelector(".pw"), showBtn = tr.querySelector(".show");
+        let hideTimer;
+        const hidePw = () => { pwText.textContent = "••••••"; showBtn.textContent = "Show"; clearTimeout(hideTimer); };
+        showBtn.onclick = async () => {
+          if (showBtn.textContent === "Hide") return hidePw();
+          try {
+            const r = await api("accounts/reveal", { method: "POST", json: { id: a.id } });
+            pwText.textContent = r.password;
+            showBtn.textContent = "Hide";
+            hideTimer = setTimeout(hidePw, 30000);
+          } catch (err) { msg($("stockListMsg"), err.message, false); }
+        };
+        tr.children[0].textContent = a.order_sn || "—";
+        tr.children[1].textContent = a.item_id + (a.model_id ? ` (${a.model_label || a.model_id})` : "");
+        tr.children[2].textContent = a.email;
+        tr.children[4].textContent = (a.delivered_at || a.created_at || "").slice(0, 16);
+        const btn = document.createElement("button");
+        btn.className = "ghost";
+        if (a.status === "delivered") {
+          btn.textContent = "Replace";
+          btn.title = "Give this order a new account and mark this one as a problem";
+          btn.onclick = async () => {
+            if (!confirm(`Give order ${a.order_sn} a new account instead of ${a.email}?`)) return;
+            try {
+              await api("accounts/replace", { method: "POST", json: { id: a.id } });
+              msg($("stockListMsg"), `Order ${a.order_sn} got a new account. The buyer sees it when they redeem again.`, true);
+            } catch (err) { msg($("stockListMsg"), err.message, false); }
+            loadStock(); loadOrders();
+          };
+        } else if (a.status === "available") {
+          btn.textContent = "Delete";
+          btn.onclick = async () => {
+            if (!confirm(`Delete ${a.email} from stock?`)) return;
+            try { await api("accounts/delete", { method: "POST", json: { id: a.id } }); }
+            catch (err) { msg($("stockListMsg"), err.message, false); }
+            loadStock();
+          };
+        }
+        // Edit: change the email/name and/or password (password is never shown; empty = keep it)
+        const editBtn = document.createElement("button");
+        editBtn.className = "ghost";
+        editBtn.textContent = "Edit";
+        editBtn.onclick = async () => {
+          const email = prompt("Email/Account:", a.email);
+          if (email === null) return;
+          const password = prompt("New password (leave empty to keep the current password):", "");
+          if (password === null) return;
+          const edit = { id: a.id, email: email.trim(), password };
+          // Available accounts can also move to another variation
+          if (a.status === "available") {
+            const choices = [{ modelId: "", name: "All variations" }, ...(await variationChoices(a.item_id))];
+            const current = a.model_id ? (a.model_label || a.model_id) : "All variations";
+            const pick = prompt("Variation — type a number (leave empty to keep: " + current + "):\n" +
+              choices.map((c, i) => `${i} = ${c.name}`).join("\n"), "");
+            if (pick === null) return;
+            if (pick.trim() !== "") {
+              const c = choices[parseInt(pick, 10)];
+              if (!c) return msg($("stockListMsg"), "That number is not in the list.", false);
+              edit.modelId = c.modelId;
+              edit.modelLabel = c.name;
+            }
+          }
+          try {
+            const r = await api("accounts/edit", { method: "POST", json: edit });
+            loadStock();
+            msg($("stockListMsg"), "Account updated" + (r.passwordChanged ? " (new password saved)." : ".") +
+              (a.status === "delivered" ? ` The buyer of ${a.order_sn} sees the new details when they open their link.` : ""), true);
+          } catch (err) { msg($("stockListMsg"), err.message, false); }
+          loadStockList();
+        };
+        tr.children[5].appendChild(editBtn);
+        if (btn.textContent) tr.children[5].appendChild(btn);
+        body.appendChild(tr);
+      }
+    }
+
+    // ---------- Shopee connection ----------
+    const when = (ms) => ms ? new Date(ms).toLocaleString() : "—";
+
+    async function loadShopee() {
+      const s = await api("shopee/status");
+      const el = $("shopeeStatus");
+      if (!s.partnerKeySet) {
+        el.textContent = "Not ready: the SHOPEE_PARTNER_KEY secret is not set yet (see README).";
+      } else if (!s.connected) {
+        el.textContent = `Not connected. Click the button and log in with shop ${s.shopId}.`;
+      } else {
+        el.textContent = `✅ Connected to shop ${s.shopId}. Access token ${s.tokenHint} expires ${when(s.accessTokenExpiresAt)} ` +
+          `(renews automatically). Refresh token valid until ${when(s.refreshTokenExpiresAt)}.`;
+      }
+      if (s.partnerKeySet && !s.pushKeySet) el.textContent += " ⚠️ SHOPEE_PUSH_KEY secret not set — push checks use the API key instead.";
+      // Shopee push code 12: authorization ends soon
+      $("shopeeExpiry").classList.toggle("hidden", !s.authExpiresAt);
+      if (s.authExpiresAt) {
+        $("shopeeExpiry").textContent =
+          `Shopee connection expires on ${new Date(s.authExpiresAt).toLocaleDateString()} — click Connect Shopee shop again.`;
+      }
+      $("connectBtn").textContent = s.connected ? "Reconnect Shopee shop" : "Connect Shopee shop";
+      setCount("navShopee", !s.connected || s.authExpiresAt ? "!" : "");
+      if (new URLSearchParams(location.search).get("shopee") === "connected") {
+        msg($("shopeeMsg"), "Shopee shop connected.", true);
+        history.replaceState(null, "", location.pathname + location.hash);
+      }
+    }
+
+    $("connectBtn").addEventListener("click", async () => {
+      try {
+        const { url } = await api("shopee/connect", { method: "POST" });
+        location.href = url;
+      } catch (err) { msg($("shopeeMsg"), err.message, false); }
+    });
+
+    // ---------- import Shopee export ----------
+    // Finds columns by name, so it works with English or Malay Seller Centre exports.
+    const COLS = {
+      id: /^(order\s*id|order\s*sn|no\.?\s*pesanan|id\s*pesanan)$/i,
+      status: /(order\s*status|status\s*pesanan|^status$)/i,
+      product: /(product\s*name|nama\s*produk)/i,
+      variation: /(variation\s*name|nama\s*variasi)/i,
+    };
+
+    function parseRows(rows) {
+      let headerIdx = rows.findIndex((r) => r.some((c) => COLS.id.test(String(c).trim())));
+      if (headerIdx < 0) throw new Error("Could not find an 'Order ID' column in this file.");
+      const header = rows[headerIdx].map((c) => String(c).trim());
+      const col = (re) => header.findIndex((h) => re.test(h));
+      const ci = { id: col(COLS.id), status: col(COLS.status), product: col(COLS.product), variation: col(COLS.variation) };
+
+      // One order can have several rows (one per item) — merge them
+      const orders = new Map();
+      for (const r of rows.slice(headerIdx + 1)) {
+        const id = String(r[ci.id] || "").trim();
+        if (!id) continue;
+        const item = [r[ci.product], r[ci.variation]].filter((x) => x && String(x).trim()).join(" - ");
+        const existing = orders.get(id);
+        if (existing) { if (item) existing.productName += " | " + item; }
+        else orders.set(id, { orderId: id, status: ci.status >= 0 ? String(r[ci.status] || "") : "", productName: item });
+      }
+      return [...orders.values()];
+    }
+
+    $("orderFile").addEventListener("change", async () => {
+      const file = $("orderFile").files[0];
+      if (!file) return;
+      msg($("importMsg"), "Reading file…", true);
+      try {
+        const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
+        const orders = parseRows(rows);
+        let saved = 0;
+        for (let i = 0; i < orders.length; i += 200) {
+          const r = await api("orders/import", { method: "POST", json: { orders: orders.slice(i, i + 200) } });
+          saved += r.saved;
+        }
+        msg($("importMsg"), `Imported ${saved} orders.`, true);
+        loadOrders();
+      } catch (err) { msg($("importMsg"), err.message, false); }
+      $("orderFile").value = "";
+    });
+
+    $("manualBtn").addEventListener("click", async () => {
+      const orderId = $("manualId").value.trim();
+      const productName = $("manualProduct").value.trim();
+      if (!orderId || !productName) return msg($("importMsg"), "Enter both order ID and product name.", false);
+      try {
+        await api("orders/import", { method: "POST", json: { orders: [{ orderId, productName, status: "Manual" }] } });
+        msg($("importMsg"), "Order added.", true);
+        $("manualId").value = ""; $("manualProduct").value = "";
+        loadOrders();
+      } catch (err) { msg($("importMsg"), err.message, false); }
+    });
+
+    // ---------- orders list ----------
+    let searchTimer;
+    $("search").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(loadOrders, 300); });
+
+    // Shipping status -> label + colour
+    const SHIP = {
+      "": ["Waiting", ""], shipping: ["Shipping…", ""], shipped: ["Shipped", "ok"],
+      manual: ["Ship manually", "err"], needs_tracking: ["Needs tracking no.", "err"], failed: ["Failed", "err"],
+      skipped: ["Skipped", ""], not_notes: ["Not PDF", ""], out_of_stock: ["Out of stock", "err"],
+      otp_waiting: ["Waiting for OTP code", ""],
+    };
+    const CHAT = { "": ["—", ""], sending: ["Sending…", ""], sent: ["Sent", "ok"], failed: ["Failed", "err"] };
+
+    function badge(cell, [label, cls]) {
+      const span = document.createElement("span");
+      span.className = "badge " + cls;
+      span.textContent = label;
+      cell.appendChild(span);
+    }
+
+    // "Check on Shopee": the real status of one Order ID; paid orders are added (and get the chat if they never did)
+    const SHOPEE_STATUS = {
+      UNPAID: "not paid yet — it shows up here by itself once the buyer pays",
+      READY_TO_SHIP: "paid, to ship", PROCESSED: "paid, shipment arranged", RETRY_SHIP: "paid, ship again",
+      SHIPPED: "shipped", TO_CONFIRM_RECEIVE: "delivered, waiting for the buyer to confirm", COMPLETED: "completed",
+      IN_CANCEL: "being cancelled", CANCELLED: "cancelled", TO_RETURN: "return / refund",
+    };
+    $("fetchOrderBtn").addEventListener("click", async () => {
+      const orderId = $("search").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (!orderId) return msg($("fetchOrderMsg"), "Type the full Order ID in the search box first.", false);
+      $("fetchOrderBtn").disabled = true;
+      try {
+        const r = await api("orders/fetch", { method: "POST", json: { orderId } });
+        if (!r.found) {
+          msg($("fetchOrderMsg"), `Shopee doesn't know order ${orderId}. Check the Order ID (it must be from your shop).`, false);
+        } else {
+          const what = SHOPEE_STATUS[r.status] || r.status;
+          const chat = { sent: " The chat was sent to the buyer.", failed: " Sending the chat failed (see the order's error)." }[r.chat] || "";
+          msg($("fetchOrderMsg"), `Shopee says ${orderId} is ${what} (${r.status}).` + (r.saved ? " It's in the list now." + chat : ""), r.saved || r.status === "UNPAID");
+        }
+        loadOrders();
+      } catch (err) { msg($("fetchOrderMsg"), err.message, false); }
+      $("fetchOrderBtn").disabled = false;
+    });
+
+    async function loadOrders() {
+      const q = $("search").value.trim();
+      const data = await api("orders" + (q ? "?q=" + encodeURIComponent(q) : ""));
+      const st = data.stats;
+      $("orderStats").textContent = `${st.total || 0} orders · ${st.redeemed || 0} redeemed · ${st.shipped || 0} shipped` +
+        (st.attention ? ` · ⚠️ ${st.attention} need attention` : "");
+      setCount("navOrders", st.attention);
+      if (!q) $("statPdfOrders").textContent = data.orders.filter((o) => o.pdf_count > 0).length;
+      const body = $("ordersBody");
+      body.innerHTML = "";
+      if (!data.orders.length) body.innerHTML = '<tr><td colspan="8" class="stat">No orders yet.</td></tr>';
+      for (const o of data.orders) {
+        const fromShopee = o.source === "shopee";
+        const tr = document.createElement("tr");
+        tr.innerHTML = "<td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class='small'>" +
+          (fromShopee && o.ship_status !== "shipped" ? "<button class='ghost ship'>Retry ship</button>" : "") +
+          (o.chat_status === "failed" ? "<button class='ghost chat'>Resend chat</button>" : "") +
+          "<button class='ghost reset'>Reset</button><button class='ghost del'>Delete</button></td>";
+        tr.children[0].textContent = o.order_id;
+        if (o.status === "RETURN_REQUESTED") badge(tr.children[1], ["Return/refund requested", "err"]);
+        else tr.children[1].textContent = o.status + (fromShopee ? "" : " (imported)");
+        tr.children[2].textContent = o.product_name;
+        if (fromShopee) badge(tr.children[3], CHAT[o.chat_status] || [o.chat_status, ""]);
+        else tr.children[3].textContent = "—";
+        tr.children[4].textContent = o.redeem_count > 0 ? `${o.redeem_count}×` : "—";
+        // What the buyer received: "PDF ×2 · Account ×1 · OTP ×1"
+        const delivered = [o.pdf_count ? `PDF ×${o.pdf_count}` : "", o.acc_count ? `Account ×${o.acc_count}` : "",
+          o.otp_count ? `OTP ×${o.otp_count}` : ""].filter(Boolean);
+        tr.children[5].textContent = delivered.join(" · ") || "—";
+        if (fromShopee) badge(tr.children[6], SHIP[o.ship_status] || [o.ship_status, ""]);
+        else tr.children[6].textContent = "—";
+        if (o.last_error) {
+          const err = document.createElement("div");
+          err.className = "error-text";
+          err.textContent = o.last_error;
+          tr.children[6].appendChild(err);
+        }
+        const shipBtn = tr.querySelector(".ship");
+        if (shipBtn) shipBtn.onclick = async () => {
+          shipBtn.disabled = true;
+          try {
+            const r = await api("orders/ship", { method: "POST", json: { orderId: o.order_id } });
+            if (r.error) alert(r.error);
+          } catch (err) { alert(err.message); }
+          loadOrders();
+        };
+        const chatBtn = tr.querySelector(".chat");
+        if (chatBtn) chatBtn.onclick = async () => {
+          chatBtn.disabled = true;
+          try {
+            await api("orders/resend-chat", { method: "POST", json: { orderId: o.order_id } });
+            alert("Chat sent to the buyer of " + o.order_id + ".");
+          } catch (err) { alert(err.message); }
+          loadOrders();
+        };
+        const resetBtn = tr.querySelector(".reset");
+        const delBtn = tr.querySelector(".del");
+        resetBtn.title = "Let this buyer redeem again";
+        resetBtn.onclick = async () => { await api("orders/reset", { method: "POST", json: { orderId: o.order_id } }); loadOrders(); };
+        delBtn.onclick = async () => {
+          if (!confirm("Delete order " + o.order_id + "?")) return;
+          await api("orders/delete", { method: "POST", json: { orderId: o.order_id } }); loadOrders();
+        };
+        body.appendChild(tr);
+      }
+    }
+
+    // ---------- stock database (remark per account) ----------
+    const DB_STATUS = { available: ["Available", "ok"], delivered: ["Delivered", ""], problem: ["Problem", "err"] };
+    const dbTicked = new Set();   // account ids ticked for "Set remark"
+    let dbOffset = 0;
+    let dbTimer;
+
+    function dbFilters() {
+      const [item = "", model = ""] = $("dbProduct").value.split("|");
+      return new URLSearchParams({ item, model, status: $("dbStatus").value, q: $("dbSearch").value.trim() });
+    }
+
+    function updateBulkButton() {
+      $("dbBulkBtn").disabled = !dbTicked.size;
+      $("dbBulkBtn").textContent = `Set remark (${dbTicked.size} ticked)`;
+    }
+
+    // more = add the next 200 rows under the ones shown
+    async function loadStockDb(more = false) {
+      if (!more) { dbOffset = 0; dbTicked.clear(); updateBulkButton(); $("dbAll").checked = false; }
+      const params = dbFilters();
+      params.set("offset", dbOffset);
+      const data = await api("accounts/db?" + params);
+
+      // Product filter: keep the choice while refreshing the list
+      const sel = $("dbProduct"), chosen = sel.value;
+      sel.innerHTML = '<option value="">All products</option>';
+      for (const p of data.products) {
+        const name = `${p.item_id} · ${p.model_id ? (p.model_label || p.model_id) : "All variations"}` +
+          (p.item_remark ? ` — ${p.item_remark}` : "") + ` (${p.n})`;
+        sel.add(new Option(name, `${p.item_id}|${p.model_id || "*"}`));
+      }
+      if ([...sel.options].some((o) => o.value === chosen)) sel.value = chosen;
+
+      const body = $("dbBody");
+      if (!more) body.innerHTML = "";
+      if (!data.accounts.length && !more) body.innerHTML = '<tr><td colspan="7" class="stat">No accounts match.</td></tr>';
+      for (const a of data.accounts) body.appendChild(dbRow(a));
+      dbOffset += data.accounts.length;
+      $("dbCount").textContent = `Showing ${dbOffset} of ${data.total} account(s)`;
+      $("dbMore").classList.toggle("hidden", dbOffset >= data.total);
+    }
+
+    function dbRow(a) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = "<td><input type='checkbox' class='tick' /></td><td></td><td></td><td></td><td></td><td></td>" +
+        "<td><input type='text' class='remark-input' maxlength='300' placeholder='Add a remark…' /><div class='stat saved'></div></td>";
+      const tick = tr.querySelector(".tick");
+      tick.dataset.id = a.id;
+      tick.onchange = () => { if (tick.checked) dbTicked.add(a.id); else dbTicked.delete(a.id); updateBulkButton(); };
+      tr.children[1].textContent = a.item_id + (a.model_id ? ` (${a.model_label || a.model_id})` : " (all variations)");
+      tr.children[2].textContent = a.email;
+      badge(tr.children[3], DB_STATUS[a.status] || [a.status, ""]);
+      tr.children[4].textContent = a.order_sn || "—";
+      tr.children[5].textContent = (a.created_at || "").slice(0, 10);
+      // Remark: saved when you leave the box or press Enter
+      const input = tr.querySelector(".remark-input"), saved = tr.querySelector(".saved");
+      input.value = a.remark || "";
+      let last = input.value;
+      const save = async () => {
+        if (input.value.trim() === last.trim()) return;
+        saved.textContent = "Saving…";
+        try {
+          await api("accounts/notes", { method: "POST", json: { ids: [a.id], remark: input.value } });
+          last = input.value;
+          saved.textContent = "Saved ✓";
+          setTimeout(() => { if (saved.textContent === "Saved ✓") saved.textContent = ""; }, 1500);
+        } catch (err) { saved.textContent = err.message; }
+      };
+      input.addEventListener("change", save);
+      input.addEventListener("keydown", (e) => { if (e.key === "Enter") input.blur(); });
+      return tr;
+    }
+
+    $("dbProduct").addEventListener("change", () => loadStockDb());
+    $("dbStatus").addEventListener("change", () => loadStockDb());
+    $("dbSearch").addEventListener("input", () => { clearTimeout(dbTimer); dbTimer = setTimeout(() => loadStockDb(), 300); });
+    $("dbMore").addEventListener("click", () => loadStockDb(true));
+    $("dbAll").addEventListener("change", () => {
+      for (const t of document.querySelectorAll("#dbBody .tick")) {
+        t.checked = $("dbAll").checked;
+        if (t.checked) dbTicked.add(Number(t.dataset.id)); else dbTicked.delete(Number(t.dataset.id));
+      }
+      updateBulkButton();
+    });
+    $("dbBulkBtn").addEventListener("click", async () => {
+      const remark = $("dbBulkRemark").value;
+      if (!confirm(remark.trim() ? `Set remark "${remark.trim()}" on ${dbTicked.size} account(s)?` : `Remove the remark from ${dbTicked.size} account(s)?`)) return;
+      $("dbBulkBtn").disabled = true;
+      try {
+        const r = await api("accounts/notes", { method: "POST", json: { ids: [...dbTicked], remark } });
+        msg($("dbMsg"), `Remark saved on ${r.updated} account(s).`, true);
+        $("dbBulkRemark").value = "";
+      } catch (err) { msg($("dbMsg"), err.message, false); }
+      loadStockDb();
+    });
+
+    // ---------- OTP numbers (HeroSMS) ----------
+    let otpServices = [];   // [{ code, name }]
+    let otpOptionsLoaded = false;
+
+    async function loadOtp() {
+      const status = await api("otp/status");
+      const keyMsg = $("otpKeyMsg");
+      if (!status.keySet) {
+        msg(keyMsg, "HeroSMS is not connected yet. Run: npx wrangler secret put HEROSMS_API_KEY (paste your HeroSMS API key), then refresh.", false);
+        $("statOtpBalance").textContent = "–";
+      } else if (status.error) {
+        msg(keyMsg, "HeroSMS: " + status.error, false);
+        $("statOtpBalance").textContent = "?";
+      } else {
+        keyMsg.classList.add("hidden");
+        $("statOtpBalance").textContent = status.balance.toFixed(2);
+      }
+      $("statOtpBalanceCard").classList.toggle("warn", !status.keySet || !!status.error || status.balance < 1);
+      setCount("navOtp", !status.keySet || status.error ? "!" : "");
+      if (status.keySet && !status.error && !otpOptionsLoaded) loadOtpOptions();
+      loadOtpProducts();
+      loadOtpRentals();
+    }
+
+    async function loadOtpOptions() {
+      try {
+        const r = await api("otp/options");
+        otpServices = r.services;
+        $("otpServiceList").innerHTML = "";
+        for (const s of r.services) {
+          const opt = document.createElement("option");
+          opt.value = `${s.name} (${s.code})`;
+          $("otpServiceList").appendChild(opt);
+        }
+        const sel = $("otpCountry");
+        sel.innerHTML = '<option value="">Choose a country…</option>';
+        for (const c of r.countries) sel.add(new Option(c.name, c.id));
+        otpOptionsLoaded = true;
+      } catch (err) {
+        msg($("otpMsg"), err.message, false);
+        $("otpCountry").innerHTML = '<option value="">Could not load countries</option>';
+      }
+    }
+
+    // "Telegram (tg)" or just "tg" -> { code, name }
+    function chosenService() {
+      const text = $("otpService").value.trim();
+      const m = text.match(/\(([A-Za-z0-9_-]+)\)\s*$/);
+      const code = m ? m[1] : text;
+      const known = otpServices.find((s) => s.code === code);
+      return code ? { code, name: known ? known.name : code } : null;
+    }
+
+    // Show HeroSMS's current price for the chosen service + country
+    async function showOtpPrice() {
+      const service = chosenService(), country = $("otpCountry").value;
+      $("otpPrice").textContent = "";
+      if (!service || !country) return;
+      try {
+        const r = await api(`otp/price?service=${encodeURIComponent(service.code)}&country=${country}`);
+        // Buyers always get the cheapest offer (under your max price); the next one only when it runs out
+        const o = r.offers || [];
+        $("otpPrice").textContent = o.length
+          ? `Cheapest offer now: ${o[0].price} (${o[0].count} numbers) — buyers get this one first. ` +
+            `Other offers: ${o.slice(1, 5).map((x) => x.price).join(", ") || "none"}.`
+          : r.price
+            ? `HeroSMS now: ${r.price.cost} per number · ${r.price.count} numbers available`
+            : "HeroSMS has no numbers for this service and country right now.";
+      } catch (err) { $("otpPrice").textContent = err.message; }
+    }
+    $("otpService").addEventListener("change", showOtpPrice);
+    $("otpCountry").addEventListener("change", showOtpPrice);
+
+    $("otpVarBtn").addEventListener("click", async () => {
+      const item = $("otpItem").value.replace(/\D/g, "");
+      if (!item) return msg($("otpMsg"), "Type an Item ID first.", false);
+      $("otpVarBtn").disabled = true;
+      try {
+        const r = await api("shopee/models?item_id=" + item);
+        const sel = $("otpModel");
+        sel.innerHTML = '<option value="">All variations</option>';
+        for (const m of r.models) sel.add(new Option(m.name + (m.available === false ? " (unavailable)" : ""), m.modelId));
+        sel.classList.toggle("hidden", !r.models.length);
+        if (!r.models.length) msg($("otpMsg"), "This item has no variations.", true);
+        else $("otpMsg").classList.add("hidden");
+      } catch (err) { msg($("otpMsg"), err.message, false); }
+      $("otpVarBtn").disabled = false;
+    });
+    // A different item: its old variation list no longer applies
+    $("otpItem").addEventListener("input", () => {
+      $("otpModel").innerHTML = '<option value="">All variations</option>';
+      $("otpModel").classList.add("hidden");
+    });
+
+    $("otpSaveBtn").addEventListener("click", async () => {
+      const service = chosenService();
+      const sel = $("otpModel"), country = $("otpCountry");
+      if (!service) return msg($("otpMsg"), "Choose a HeroSMS service.", false);
+      if (!country.value) return msg($("otpMsg"), "Choose a country.", false);
+      $("otpSaveBtn").disabled = true;
+      try {
+        const r = await api("otp/products", { method: "POST", json: {
+          itemId: $("otpItem").value, modelId: sel.value, modelLabel: sel.value ? sel.options[sel.selectedIndex].textContent : "",
+          service: service.code, serviceName: service.name, country: country.value, countryName: country.options[country.selectedIndex].textContent,
+          maxPrice: $("otpMaxPrice").value, label: $("otpLabel").value,
+        } });
+        msg($("otpMsg"), "Saved." + (r.chatsSent ? ` Sent the chat to ${r.chatsSent} waiting order(s).` : ""), true);
+        $("otpMaxPrice").value = ""; $("otpLabel").value = "";
+        loadOtpProducts();
+      } catch (err) { msg($("otpMsg"), err.message, false); }
+      $("otpSaveBtn").disabled = false;
+    });
+
+    async function loadOtpProducts() {
+      const { products } = await api("otp/products");
+      $("statOtpProducts").textContent = products.length;
+      const body = $("otpProducts");
+      body.innerHTML = "";
+      if (!products.length) body.innerHTML = '<tr><td colspan="7" class="stat">No products linked yet.</td></tr>';
+      // One block per Item ID: the Item ID once, one line per variation ("All variations" first)
+      const byItem = new Map();
+      for (const p of products) {
+        if (!byItem.has(p.item_id)) byItem.set(p.item_id, []);
+        byItem.get(p.item_id).push(p);
+      }
+      const rowsInOrder = [];
+      for (const list of byItem.values()) {
+        list.sort((a, b) => (a.model_id ? 1 : 0) - (b.model_id ? 1 : 0) || String(a.model_label || a.model_id).localeCompare(String(b.model_label || b.model_id)));
+        list.forEach((p, i) => rowsInOrder.push({ p, first: i === 0, span: list.length, inner: i < list.length - 1 ? "inner" : "" }));
+      }
+      for (const { p, first, span, inner } of rowsInOrder) {
+        const tr = document.createElement("tr");
+        if (first) {
+          const idCell = document.createElement("td");
+          idCell.rowSpan = span;
+          idCell.textContent = p.item_id;
+          if (span > 1) {
+            const total = document.createElement("div");
+            total.className = "item-total";
+            total.textContent = `${span} variations`;
+            idCell.appendChild(total);
+          }
+          tr.appendChild(idCell);
+        }
+        tr.insertAdjacentHTML("beforeend", `<td class="${inner}"></td><td class="${inner}"></td><td class="${inner}"></td><td class="${inner}"></td><td class="${inner}"></td>` +
+          `<td class="small ${inner}"><button class='ghost edit'>Edit</button><button class='ghost del'>Delete</button></td>`);
+        const cells = [...tr.children].slice(first ? 1 : 0); // [variation, service, country, max price, buyer sees, actions]
+        cells[0].textContent = p.model_id ? (p.model_label || p.model_id) : "All variations";
+        cells[1].textContent = `${p.service_name || p.service} (${p.service})`;
+        cells[2].textContent = p.country_name || p.country;
+        cells[3].textContent = p.max_price ?? "Any";
+        cells[4].textContent = p.label || "—";
+        // Edit = fill the form with this row; Save updates it (same Item ID + variation)
+        tr.querySelector(".edit").onclick = () => {
+          $("otpItem").value = p.item_id;
+          const sel = $("otpModel");
+          sel.innerHTML = '<option value="">All variations</option>';
+          if (p.model_id) sel.add(new Option(p.model_label || p.model_id, p.model_id));
+          sel.value = p.model_id;
+          sel.classList.toggle("hidden", !p.model_id);
+          $("otpService").value = `${p.service_name || p.service} (${p.service})`;
+          if (![...$("otpCountry").options].some((o) => o.value === String(p.country))) $("otpCountry").add(new Option(p.country_name || p.country, p.country));
+          $("otpCountry").value = String(p.country);
+          $("otpMaxPrice").value = p.max_price ?? "";
+          $("otpLabel").value = p.label;
+          showOtpPrice();
+          $("otpItem").scrollIntoView({ behavior: "smooth", block: "center" });
+        };
+        tr.querySelector(".del").onclick = async () => {
+          if (!confirm(`Unlink item ${p.item_id} (${cells[0].textContent}) from HeroSMS? Buyers of it will no longer get a number.`)) return;
+          try { await api("otp/products/delete", { method: "POST", json: { id: p.id } }); }
+          catch (err) { return msg($("otpMsg"), err.message, false); }
+          loadOtpProducts();
+        };
+        body.appendChild(tr);
+      }
+    }
+
+    const OTP_STATUS = {
+      renting: ["Renting…", ""], waiting: ["Waiting for SMS", ""], received: ["Code received", "ok"],
+      cancelled: ["Cancelled (refunded)", ""], expired: ["No code (refunded)", ""], failed: ["Failed", "err"],
+    };
+    let otpTimer;
+    $("otpSearch").addEventListener("input", () => { clearTimeout(otpTimer); otpTimer = setTimeout(loadOtpRentals, 300); });
+
+    async function loadOtpRentals() {
+      const q = $("otpSearch").value.trim();
+      const { rentals } = await api("otp/rentals" + (q ? "?q=" + encodeURIComponent(q) : ""));
+      if (!q) {
+        $("statOtpWaiting").textContent = rentals.filter((r) => r.status === "waiting").length;
+        $("statOtpReceived").textContent = rentals.filter((r) => r.status === "received").length;
+      }
+      const body = $("otpRentals");
+      body.innerHTML = "";
+      if (!rentals.length) body.innerHTML = '<tr><td colspan="8" class="stat">No numbers rented yet.</td></tr>';
+      for (const r of rentals) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = "<td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class='small'></td>";
+        if (r.blocked) {
+          tr.children[7].textContent = "Blocked";
+        } else {
+          const b = document.createElement("button");
+          b.className = "ghost";
+          b.textContent = "Block";
+          b.onclick = () => blockOtpOrder(r.order_sn, "");
+          tr.children[7].appendChild(b);
+        }
+        tr.children[0].textContent = r.order_sn;
+        tr.children[1].textContent = r.label || `${r.service_name || r.service} · ${r.country_name || r.country}`;
+        tr.children[2].textContent = r.phone || "—";
+        // Every code this number got, oldest first ("483921 → 559102"), and whether it waits for another
+        const codes = [...String(r.old_codes || "").split(",").filter(Boolean), r.code].filter(Boolean);
+        tr.children[3].textContent = (codes.join(" → ") || "—") + (r.retry_since ? " (waiting for another)" : "");
+        badge(tr.children[4], OTP_STATUS[r.status] || [r.status, ""]);
+        if (r.error) {
+          const err = document.createElement("div");
+          err.className = "error-text";
+          err.textContent = r.error;
+          tr.children[4].appendChild(err);
+        }
+        tr.children[5].textContent = r.cost ?? "—";
+        tr.children[6].textContent = (r.created_at || "").slice(0, 16);
+        body.appendChild(tr);
+      }
+      loadOtpBlocked();
+    }
+
+    // ---------- OTP: blocked orders ----------
+    async function blockOtpOrder(orderId, note) {
+      orderId = String(orderId || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (!orderId) return msg($("otpBlockMsg"), "Enter an Order ID.", false);
+      if (!confirm(`Block order ${orderId} from the OTP page? It won't get any number or code.`)) return;
+      try {
+        const r = await api("otp/block", { method: "POST", json: { orderId, note } });
+        msg($("otpBlockMsg"), `Blocked ${orderId}.` +
+          (r.cancelled ? ` Cancelled ${r.cancelled} waiting number(s) (refunded).` : "") +
+          (r.waiting ? ` ${r.waiting} number(s) were rented less than 2 minutes ago and will be refunded when they run out.` : ""), true);
+        $("otpBlockId").value = ""; $("otpBlockNote").value = "";
+        loadOtpRentals();
+      } catch (err) { msg($("otpBlockMsg"), err.message, false); }
+    }
+    $("otpBlockBtn").addEventListener("click", () => blockOtpOrder($("otpBlockId").value, $("otpBlockNote").value));
+
+    async function loadOtpBlocked() {
+      const { blocked } = await api("otp/blocked");
+      const body = $("otpBlocked");
+      body.innerHTML = "";
+      if (!blocked.length) body.innerHTML = '<tr><td colspan="4" class="stat">No blocked orders.</td></tr>';
+      for (const b of blocked) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = "<td></td><td></td><td></td><td class='small'><button class='ghost'>Unblock</button></td>";
+        tr.children[0].textContent = b.order_sn;
+        tr.children[1].textContent = b.note || "—";
+        tr.children[2].textContent = (b.created_at || "").slice(0, 16);
+        tr.querySelector("button").onclick = async () => {
+          if (!confirm(`Unblock order ${b.order_sn}? The buyer can use the OTP page again.`)) return;
+          try { await api("otp/unblock", { method: "POST", json: { orderId: b.order_sn } }); }
+          catch (err) { return msg($("otpBlockMsg"), err.message, false); }
+          loadOtpRentals();
+        };
+        body.appendChild(tr);
+      }
+    }
+
+    // ---------- notes ----------
+    const itemList = (text) => [...new Set(String(text || "").split(/[^0-9]+/).filter((s) => s.length >= 5 && s.length <= 20))];
+    const parseLabels = (n) => { try { return JSON.parse(n.model_labels || "{}"); } catch (e) { return {}; } };
+
+    // Variation choices per item: Map itemId -> [{ model, name, available }]; ticked = Set of "item:model"
+    let varOptions = new Map();
+    let ticked = new Set();
+    let editingId = null;
+
+    function renderVariations() {
+      const box = $("variationBox");
+      box.innerHTML = "";
+      for (const item of itemList($("noteItems").value)) {
+        const opts = varOptions.get(item);
+        if (!opts) continue;
+        const group = document.createElement("div");
+        group.className = "var-group";
+        const head = document.createElement("b");
+        head.textContent = `Item ${item} — tick the variations that get this PDF (tick none = all variations)`;
+        group.appendChild(head);
+        if (!opts.length) {
+          const none = document.createElement("div");
+          none.className = "stat";
+          none.textContent = "This item has no variations.";
+          group.appendChild(none);
+        }
+        for (const o of opts) {
+          const key = `${item}:${o.model}`;
+          const label = document.createElement("label");
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = ticked.has(key);
+          cb.onchange = () => { cb.checked ? ticked.add(key) : ticked.delete(key); };
+          label.appendChild(cb);
+          label.appendChild(document.createTextNode(o.name + (o.available === false ? " (unavailable)" : "")));
+          group.appendChild(label);
+        }
+        box.appendChild(group);
+      }
+    }
+    $("noteItems").addEventListener("input", renderVariations);
+
+    $("loadVarBtn").addEventListener("click", async () => {
+      const items = itemList($("noteItems").value);
+      if (!items.length) return msg($("varMsg"), "Type an Item ID first.", false);
+      $("loadVarBtn").disabled = true;
+      $("varMsg").classList.add("hidden");
+      try {
+        for (const item of items) {
+          const r = await api("shopee/models?item_id=" + item);
+          varOptions.set(item, r.models.map((m) => ({ model: m.modelId, name: m.name, available: m.available })));
+        }
+        renderVariations();
+      } catch (err) { msg($("varMsg"), err.message, false); }
+      $("loadVarBtn").disabled = false;
+    });
+
+    // Ticked variations of items still in the Item IDs box
+    function chosenVariations() {
+      const items = itemList($("noteItems").value);
+      const out = [];
+      for (const key of ticked) {
+        const [item, model] = key.split(":");
+        const option = (varOptions.get(item) || []).find((o) => o.model === model);
+        if (!items.includes(item) || !option) continue; // item removed, or variation no longer on Shopee
+        out.push({ item, model, name: option.name });
+      }
+      return out;
+    }
+
+    function resetNoteForm() {
+      editingId = null;
+      varOptions = new Map();
+      ticked = new Set();
+      $("noteForm").reset();
+      renderVariations();
+      $("noteHeading").textContent = "Upload PDF";
+      $("noteBtn").textContent = "Upload PDF";
+      $("noteFileField").classList.remove("hidden");
+      $("noteFile").required = true;
+      $("cancelEditBtn").classList.add("hidden");
+      $("noteEditFileField").classList.add("hidden");
+      $("noteDeleteBtn").classList.add("hidden");
+      editingGroup = null;
+      showChosenFiles();
+    }
+    // The group being edited: { title, notes: [...] } (PDFs with the same Item IDs, variations and keyword)
+    let editingGroup = null;
+
+    // Delete every PDF of a group (one by one; stops at the first error)
+    async function deleteGroup(g) {
+      const what = g.notes.length > 1 ? `all ${g.notes.length} files of '${g.title}'` : `PDF '${g.title}'`;
+      if (!confirm(`Delete ${what}? Buyers will no longer get ${g.notes.length > 1 ? "these files" : "this file"}.`)) return false;
+      for (const n of g.notes) await api("notes/delete", { method: "POST", json: { id: n.id } });
+      return true;
+    }
+
+    $("noteDeleteBtn").addEventListener("click", async () => {
+      const g = editingGroup;
+      if (!g) return;
+      try {
+        if (!(await deleteGroup(g))) return;
+        resetNoteForm();
+        msg($("noteMsg"), g.notes.length > 1 ? `${g.notes.length} files deleted.` : "PDF deleted.", true);
+      } catch (err) { msg($("noteMsg"), err.message, false); }
+      loadNotes();
+    });
+
+    // Several PDFs at once: list them, and explain how they are titled
+    const MAX_PDF_BYTES = 25 * 1024 * 1024;
+    const sizeMb = (b) => (b / 1024 / 1024).toFixed(1) + " MB";
+    const baseName = (name) => name.replace(/\.pdf$/i, "");
+    function showChosenFiles() {
+      const files = [...$("noteFile").files];
+      $("noteTitleHint").classList.toggle("hidden", files.length < 2);
+      $("noteFileList").textContent = files.length > 1
+        ? files.map((f) => `• ${f.name} (${sizeMb(f.size)})${f.size > MAX_PDF_BYTES ? " — too big, will be skipped" : ""}`).join("\n")
+        : "";
+      $("noteFileList").style.whiteSpace = "pre-line";
+      if (!editingId) $("noteBtn").textContent = files.length > 1 ? `Upload ${files.length} PDFs` : "Upload PDF";
+    }
+    $("noteFile").addEventListener("change", showChosenFiles);
+    $("noteMoreFiles").addEventListener("change", () => {
+      const files = [...$("noteMoreFiles").files];
+      $("noteMoreList").textContent = files.map((f) => `• ${f.name} (${sizeMb(f.size)})${f.size > MAX_PDF_BYTES ? " — too big, will be skipped" : ""}`).join("\n");
+    });
+    $("cancelEditBtn").addEventListener("click", resetNoteForm);
+
+    // Edit a whole group: title, Item IDs, variations and keyword apply to all its files
+    function editGroup(g) {
+      const n = g.notes[0];
+      resetNoteForm();
+      editingId = n.id;
+      editingGroup = g;
+      $("noteTitle").value = g.title;
+      $("noteItems").value = itemList(n.item_ids).join(", ");
+      $("noteKeyword").value = n.keyword || "";
+      // Show the saved variations as ticked, even before "Load variations" is pressed
+      for (const [key, name] of Object.entries(parseLabels(n))) {
+        const [item, model] = key.split(":");
+        if (!varOptions.has(item)) varOptions.set(item, []);
+        varOptions.get(item).push({ model, name });
+        ticked.add(key);
+      }
+      renderVariations();
+      $("noteHeading").textContent = "Edit PDF: " + g.title;
+      $("noteBtn").textContent = "Save changes";
+      $("noteFileField").classList.add("hidden");
+      $("noteFile").required = false;
+      $("noteCurrentFiles").textContent = g.notes.map((x) => "• " + x.file_name).join("\n");
+      $("noteMoreFiles").value = "";
+      $("noteMoreList").textContent = "";
+      $("noteEditFileField").classList.remove("hidden");
+      $("noteDeleteBtn").textContent = g.notes.length > 1 ? `Delete all ${g.notes.length} files` : "Delete this PDF";
+      $("noteDeleteBtn").classList.remove("hidden");
+      $("cancelEditBtn").classList.remove("hidden");
+      $("noteForm").scrollIntoView({ behavior: "smooth" });
+    }
+
+    // One upload per file: each file becomes its own PDF entry with the form's Item IDs, variations and keyword.
+    // useFileName: title = "<title> — <file name>" (or just the file name), else the title as typed.
+    async function uploadAsNewPdfs(files, title, useFileName) {
+      const done = [], failed = [];
+      for (const [i, file] of files.entries()) {
+        $("noteBtn").textContent = `Uploading ${i + 1} of ${files.length}…`;
+        if (file.size > MAX_PDF_BYTES) { failed.push(`${file.name}: too big (${sizeMb(file.size)}, max 25 MB)`); continue; }
+        const fd = new FormData();
+        fd.append("title", !useFileName ? title : title ? `${title} — ${baseName(file.name)}` : baseName(file.name));
+        fd.append("itemIds", $("noteItems").value.trim());
+        fd.append("keyword", $("noteKeyword").value.trim());
+        fd.append("variations", JSON.stringify(chosenVariations()));
+        fd.append("file", file);
+        try {
+          await api("notes", { method: "POST", body: fd });
+          done.push(file.name);
+        } catch (err) {
+          failed.push(`${file.name}: ${err.message}`);
+          // Missing Item IDs etc. fail the same way for every file: stop here
+          if (/Item ID|required/i.test(err.message)) break;
+        }
+      }
+      return { done, failed };
+    }
+
+    $("noteForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("noteBtn").disabled = true;
+      try {
+        if (editingId) {
+          const g = editingGroup;
+          const title = $("noteTitle").value.trim();
+          if (!title) throw new Error("Enter a title.");
+          // More files for this product: each becomes its own PDF with the same Item IDs, variations and keyword
+          const extra = [...$("noteMoreFiles").files];
+          const manyFiles = g.notes.length + extra.filter((f) => f.size <= MAX_PDF_BYTES).length > 1;
+          // Several files: each title is "<title> — <file name>", so buyers can tell them apart
+          await api("notes/links", { method: "POST", json: {
+            notes: g.notes.map((x) => ({ id: x.id, title: manyFiles ? `${title} — ${baseName(x.file_name)}` : title })),
+            itemIds: $("noteItems").value.trim(), keyword: $("noteKeyword").value.trim(), variations: chosenVariations(),
+          } });
+          let added = "";
+          if (extra.length) {
+            const { done, failed } = await uploadAsNewPdfs(extra, title, manyFiles);
+            loadNotes();
+            if (failed.length) {
+              resetNoteForm(); // the group changed: don't let a second Save upload the same files again
+              throw new Error(`PDF saved. Added ${done.length} of ${extra.length} file(s). Not uploaded:\n` + failed.join("\n"));
+            }
+            added = ` Added ${done.length} file(s).`;
+          }
+          msg($("noteMsg"), "PDF saved." + added, true);
+        } else {
+          const files = [...$("noteFile").files];
+          const title = $("noteTitle").value.trim();
+          if (!files.length) throw new Error("Choose at least one PDF.");
+          if (files.length === 1 && !title) throw new Error("Enter a title.");
+          const { done, failed } = await uploadAsNewPdfs(files, title, files.length > 1);
+          loadNotes();
+          if (failed.length) {
+            // Keep the form filled so the failed files can be picked again
+            $("noteBtn").textContent = "Upload PDF";
+            throw new Error((done.length ? `Uploaded ${done.length} of ${files.length}. ` : "") + "Not uploaded:\n" + failed.join("\n"));
+          }
+          msg($("noteMsg"), files.length > 1 ? `${files.length} PDFs uploaded.` : "PDF uploaded.", true);
+        }
+        resetNoteForm();
+        loadNotes();
+      } catch (err) {
+        msg($("noteMsg"), err.message, false);
+        $("noteMsg").style.whiteSpace = "pre-line";
+      }
+      $("noteBtn").disabled = false;
+      if (!editingId) showChosenFiles();
+      else $("noteBtn").textContent = "Save changes";
+    });
+
+    // "12345678901 (Questions only)" or "12345678901 (all variations)"
+    function describeLinks(n) {
+      const labels = parseLabels(n);
+      return itemList(n.item_ids).map((item) => {
+        const names = Object.entries(labels).filter(([k]) => k.startsWith(item + ":")).map(([, v]) => v);
+        return `${item} (${names.length ? names.join(", ") : "all variations"})`;
+      }).join("\n");
+    }
+
+    // PDFs with the same Item IDs, variations and keyword go to the same buyers: show them as one row.
+    // (Each file stays its own PDF underneath, so download links and redeeming work as before.)
+    const sortedList = (s) => String(s || "").split(",").map((x) => x.trim()).filter(Boolean).sort().join(",");
+    const linkKey = (n) => [sortedList(n.item_ids), sortedList(n.model_ids), String(n.keyword || "").trim().toUpperCase()].join("|");
+    // "Title — file name" -> "Title" (the part the files share)
+    function baseTitle(n) {
+      const suffix = " — " + baseName(n.file_name || "");
+      return n.title.endsWith(suffix) && n.title.length > suffix.length ? n.title.slice(0, -suffix.length) : n.title;
+    }
+    function groupNotes(notes) {
+      const groups = new Map();
+      for (const n of [...notes].sort((a, b) => a.id - b.id)) {
+        const key = linkKey(n);
+        if (!groups.has(key)) groups.set(key, { title: baseTitle(n), notes: [] });
+        groups.get(key).notes.push(n);
+      }
+      return [...groups.values()];
+    }
+
+    // Replace one file (download links point to the PDF, so buyers' open links get the new file)
+    function replaceFile(n) {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = ".pdf,application/pdf";
+      input.onchange = async () => {
+        const file = input.files[0];
+        if (!file) return;
+        if (file.size > MAX_PDF_BYTES) return msg($("noteMsg"), `${file.name} is too big (${sizeMb(file.size)}, max 25 MB).`, false);
+        if (!confirm(`Replace "${n.file_name}" with "${file.name}"?`)) return;
+        msg($("noteMsg"), `Uploading ${file.name}…`, true);
+        try {
+          const fd = new FormData();
+          fd.append("id", n.id);
+          fd.append("file", file);
+          await api("notes/file", { method: "POST", body: fd });
+          // Keep the "Title — file name" pattern in step with the new file name
+          const suffix = " — " + baseName(n.file_name);
+          if (n.title.endsWith(suffix)) {
+            await api("notes/links", { method: "POST", json: {
+              id: n.id, title: n.title.slice(0, -suffix.length) + " — " + baseName(file.name),
+              itemIds: itemList(n.item_ids).join(","), keyword: n.keyword || "", variations: savedVariations(n),
+            } });
+          }
+          msg($("noteMsg"), `Replaced ${n.file_name} with ${file.name}.`, true);
+        } catch (err) { msg($("noteMsg"), err.message, false); }
+        if (editingGroup && editingGroup.notes.some((x) => x.id === n.id)) resetNoteForm();
+        loadNotes();
+      };
+      input.click();
+    }
+
+    // The variations saved on a PDF, in the form the server takes ([{ item, model, name }])
+    function savedVariations(n) {
+      return Object.entries(parseLabels(n)).map(([key, name]) => {
+        const [item, model] = key.split(":");
+        return { item, model, name };
+      });
+    }
+
+    async function deleteFile(n) {
+      if (!confirm(`Delete the file "${n.file_name}"? Buyers will no longer get it.`)) return;
+      try {
+        await api("notes/delete", { method: "POST", json: { id: n.id } });
+        msg($("noteMsg"), `Deleted ${n.file_name}.`, true);
+      } catch (err) { msg($("noteMsg"), err.message, false); }
+      if (editingGroup && editingGroup.notes.some((x) => x.id === n.id)) resetNoteForm();
+      loadNotes();
+    }
+
+    async function loadNotes() {
+      const data = await api("notes");
+      $("statPdfCount").textContent = data.notes.length;
+      $("statPdfItems").textContent = new Set(data.notes.flatMap((n) => itemList(n.item_ids))).size;
+      const body = $("notesBody");
+      body.innerHTML = "";
+      if (!data.notes.length) body.innerHTML = '<tr><td colspan="6" class="stat">No PDFs yet. Upload one above.</td></tr>';
+      // Blocks per product (its Item ID(s)), one line per variation group inside. PDFs without Item IDs: per keyword.
+      const products = new Map();
+      for (const g of groupNotes(data.notes)) {
+        const items = itemList(g.notes[0].item_ids);
+        const key = items.length ? items.slice().sort().join(",") : "kw:" + String(g.notes[0].keyword || "").toUpperCase();
+        if (!products.has(key)) products.set(key, { items, groups: [] });
+        products.get(key).groups.push(g);
+      }
+      const sortedProducts = [...products.values()].sort((a, b) =>
+        (a.items[0] || "~").localeCompare(b.items[0] || "~") || a.groups[0].notes[0].id - b.groups[0].notes[0].id);
+      for (const p of sortedProducts) p.groups.forEach((g, gi) => {
+        const n = g.notes[0];
+        const span = p.groups.length;
+        const inner = gi < span - 1 ? "inner" : "";
+        const tr = document.createElement("tr");
+        if (gi === 0) {
+          const idCell = document.createElement("td");
+          idCell.rowSpan = span;
+          idCell.style.whiteSpace = "pre-line";
+          idCell.textContent = p.items.length ? p.items.join("\n") : "(no Item ID)";
+          const files = p.groups.reduce((c, x) => c + x.notes.length, 0);
+          if (span > 1 || files > 1) {
+            const total = document.createElement("div");
+            total.className = "item-total";
+            total.textContent = `${span} variation${span > 1 ? "s" : ""} · ${files} file${files > 1 ? "s" : ""}`;
+            idCell.appendChild(total);
+          }
+          tr.appendChild(idCell);
+        }
+        tr.insertAdjacentHTML("beforeend",
+          `<td class="${inner}" style="white-space:pre-line"></td><td class="${inner}"></td><td class="${inner}"></td><td class="${inner}"></td>` +
+          `<td class="small ${inner}"><button class='ghost'>Edit</button><button class='ghost'>Delete</button></td>`);
+        const cells = [...tr.children].slice(gi === 0 ? 1 : 0); // [variation, title, keyword, files, actions]
+        // Variation: names for a one-product PDF, else the full "item (variations)" list
+        const labels = Object.values(parseLabels(n));
+        cells[0].textContent = p.items.length > 1 ? describeLinks(n) : p.items.length ? (labels.join(", ") || "All variations") : "—";
+        cells[1].textContent = g.title;
+        cells[2].textContent = n.keyword || "—";
+        // One line per file, each with its own Replace / Delete
+        for (const f of g.notes) {
+          const line = document.createElement("div");
+          line.className = "file-line";
+          const name = document.createElement("span");
+          name.textContent = "📄 " + f.file_name;
+          const rep = document.createElement("button");
+          rep.className = "ghost mini";
+          rep.textContent = "Replace";
+          rep.title = "Upload a new file in place of this one";
+          rep.onclick = () => replaceFile(f);
+          line.append(name, rep);
+          if (g.notes.length > 1) {
+            const del = document.createElement("button");
+            del.className = "ghost mini";
+            del.textContent = "✕";
+            del.title = "Delete only this file";
+            del.onclick = () => deleteFile(f);
+            line.append(del);
+          }
+          cells[3].appendChild(line);
+        }
+        // The row's own buttons (the file lines have buttons too, so look only in the last cell)
+        const [editBtn, delBtn] = cells[4].querySelectorAll("button");
+        editBtn.onclick = () => editGroup(g);
+        if (g.notes.length > 1) delBtn.textContent = "Delete all";
+        delBtn.onclick = async () => {
+          try {
+            if (!(await deleteGroup(g))) return;
+          } catch (err) { msg($("noteMsg"), err.message, false); }
+          if (editingGroup && editingGroup.notes[0].id === n.id) resetNoteForm();
+          loadNotes();
+        };
+        body.appendChild(tr);
+      });
+    }
+
+    if (password) api("ping").then(showApp).catch(logout);
+  </script>
+</body>
+</html>

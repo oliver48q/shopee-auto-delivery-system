@@ -1,0 +1,15 @@
+# For testing on your own computer only. Rename this file to .dev.vars
+ADMIN_PASSWORD=change-me-local
+# Cloudflare's test secret (always passes) — only for local testing
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+# Local testing only: a fake key and a fake Shopee server. NEVER put your real Live Key here.
+SHOPEE_PARTNER_KEY=local-test-key
+SHOPEE_PUSH_KEY=local-test-push-key
+SHOPEE_HOST=http://127.0.0.1:8788
+SITE_URL=http://127.0.0.1:8787
+# Local testing only: a fake key for encrypting account passwords, and the local account store address
+ACCOUNTS_ENC_KEY=local-test-accounts-key
+ACC_SITE_URL=http://127.0.0.1:8790
+# Local testing only: a fake HeroSMS key and a fake HeroSMS server. NEVER put your real HeroSMS key here.
+HEROSMS_API_KEY=local-test-herosms-key
+HEROSMS_HOST=http://127.0.0.1:8791

@@ -1,0 +1,14 @@
+# The account store address: https://acc.YOUR-SUBDOMAIN.workers.dev
+# This tiny Worker only forwards requests to the main Worker (pdf-redeem). It has no secrets,
+# no database and no admin/Shopee routes of its own.
+#
+# Deploy from the project folder:  npx wrangler deploy -c acc-proxy/wrangler.toml
+
+name = "acc"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+
+# Service binding: env.MAIN.fetch(...) goes straight to the main Worker, without the public internet
+[[services]]
+binding = "MAIN"
+service = "pdf-redeem"

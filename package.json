@@ -1,0 +1,16 @@
+{
+  "name": "notes-redeem",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:local": "wrangler d1 execute notes-redeem-db --local --file=schema.sql",
+    "db:remote": "wrangler d1 execute notes-redeem-db --remote --file=schema.sql",
+    "db:migrate:local": "wrangler d1 migrations apply notes-redeem-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply notes-redeem-db --remote",
+    "deploy:acc": "wrangler deploy -c acc-proxy/wrangler.toml"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
